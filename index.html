@@ -12,7 +12,25 @@
 <meta name="description" content="Cari informasi lowongan kerja di Sukabumi dan berbagai wilayah Jawa Barat. Temukan posisi, lokasi, kualifikasi, cara melamar, serta tips aman mencari pekerjaan.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="googlebot" content="index,follow">
-<link rel="canonical" href="https://lokerjabar.my.id/">
+<link rel="canonical" id="dynamic-canonical" href="https://lokerjabar.my.id">
+<script>
+  (function() {
+    var urlParams = new URLSearchParams(window.location.search);
+    var lowonganSlug = urlParams.get('lowongan') || urlParams.get('job');
+    var canonicalEl = document.getElementById('dynamic-canonical');
+
+    if (lowonganSlug) {
+      var fullUrl = window.location.origin + window.location.pathname + window.location.search;
+      if (canonicalEl) canonicalEl.setAttribute('href', fullUrl);
+
+      var formattedTitle = lowonganSlug
+        .replace(/-/g, ' ')
+        .replace(/\b\w/g, function(l) { return l.toUpperCase(); });
+      document.title = formattedTitle + ' - Info Loker Jabar';
+    }
+  })();
+</script>
+
 <meta name="theme-color" content="#0864e8">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LokerJabar.my.id">
