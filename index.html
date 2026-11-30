@@ -1168,7 +1168,83 @@ window.addEventListener("hashchange",()=>{
   else if(!$("detail").classList.contains("hide"))showHome();
 });
 initializeJobs();
-})();
+})();</script>
+
+<script>
+  (function() {
+    const warnaLatar = [
+      '#2563EB', '#059669', '#D97706', '#DC2626', 
+      '#7C3AED', '#0891B2', '#DB2777', '#4F46E5'
+    ];
+
+    function ambilInisial(nama) {
+      if (!nama) return 'LK';
+      const bersih = nama.replace(/\b(PT\.?|CV\.?|UD\.?|Yayasan|RS\.?|RSUD)\b/gi, '').trim();
+      const kata = bersih.split(/\s+/).filter(Boolean);
+      if (kata.length >= 2) {
+        return (kata[0][0] + kata[1][0]).toUpperCase();
+      }
+      return bersih.substring(0, 2).toUpperCase() || 'LK';
+    }
+
+    function pilihWarna(teks) {
+      let hash = 0;
+      for (let i = 0; i < teks.length; i++) {
+        hash = teks.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return warnaLatar[Math.abs(hash) % warnaLatar.length];
+    }
+
+    function gantiLogoDefault() {
+      const kartuLowongan = document.querySelectorAll('[class*="card"], [class*="job"], article, .loker-item');
+      
+      kartuLowongan.forEach(kartu => {
+        const gambar = kartu.querySelector('img');
+        if (!gambar || gambar.dataset.inisialDiproses) return;
+
+        const src = gambar.getAttribute('src') || '';
+        const isDefault = src.includes('data:image') && src.length < 3500;
+
+        if (isDefault || gambar.naturalWidth === 0) {
+          const teksElemen = Array.from(kartu.querySelectorAll('span, p, div'))
+            .find(el => el.textContent.includes('PT') || el.textContent.includes('CV') || (el.children.length === 0 && el.textContent.trim().length > 3));
+          
+          const namaPerusahaan = teksElemen ? teksElemen.textContent.trim() : 'Loker Jabar';
+          const inisial = ambilInisial(namaPerusahaan);
+          const bg = pilihWarna(namaPerusahaan);
+
+          const kotakInisial = document.createElement('div');
+          kotakInisial.textContent = inisial;
+          kotakInisial.style.cssText = `
+            width: ${gambar.offsetWidth || 52}px;
+            height: ${gambar.offsetHeight || 52}px;
+            min-width: 48px;
+            min-height: 48px;
+            background-color: ${bg};
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 18px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            flex-shrink: 0;
+          `;
+
+          gambar.style.display = 'none';
+          gambar.dataset.inisialDiproses = 'true';
+          gambar.parentNode.insertBefore(kotakInisial, gambar);
+        }
+      });
+    }
+
+    const observer = new MutationObserver(() => gantiLogoDefault());
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('load', gantiLogoDefault);
+  })();
 </script>
+
 </body>
 </html>
