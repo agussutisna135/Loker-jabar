@@ -1195,21 +1195,26 @@ initializeJobs();
       return warnaLatar[Math.abs(hash) % warnaLatar.length];
     }
 
-    function gantiLogoDefault() {
+        function gantiLogoDefault() {
       const kartuLowongan = document.querySelectorAll('[class*="card"], [class*="job"], article, .loker-item');
       
       kartuLowongan.forEach(kartu => {
         const gambar = kartu.querySelector('img');
         if (!gambar || gambar.dataset.inisialDiproses) return;
 
+        // Hanya ganti jika gambar memakai SVG gedung default (bukan logo PNG/JPG perusahaan)
         const src = gambar.getAttribute('src') || '';
-        const isDefault = src.includes('data:image') && src.length < 3500;
+        const isDefaultSvg = src.startsWith('data:image/svg+xml') && (src.includes('rect') || src.includes('path')) && src.length < 1800;
 
-        if (isDefault || gambar.naturalWidth === 0) {
-          const teksElemen = Array.from(kartu.querySelectorAll('span, p, div'))
-            .find(el => el.textContent.includes('PT') || el.textContent.includes('CV') || (el.children.length === 0 && el.textContent.trim().length > 3));
+        if (isDefaultSvg || gambar.naturalWidth === 0) {
+          // Cari elemen yang berisi teks nama perusahaan (biasanya ada ikon gedung 🏢 atau diawali PT/CV)
+          const semuaTeks = Array.from(kartu.querySelectorAll('span, p, div, small'));
+          const elemenPerusahaan = semuaTeks.find(el => {
+            const t = el.textContent.trim();
+            return el.children.length === 0 && /^(PT|CV|UD|Yayasan|RS|RSUD|Koperasi|Bank)\b/i.test(t);
+          });
           
-          const namaPerusahaan = teksElemen ? teksElemen.textContent.trim() : 'Loker Jabar';
+          const namaPerusahaan = elemenPerusahaan ? elemenPerusahaan.textContent.trim() : 'Loker Jabar';
           const inisial = ambilInisial(namaPerusahaan);
           const bg = pilihWarna(namaPerusahaan);
 
@@ -1238,6 +1243,8 @@ initializeJobs();
           gambar.parentNode.insertBefore(kotakInisial, gambar);
         }
       });
+    }
+
     }
 
     const observer = new MutationObserver(() => gantiLogoDefault());
