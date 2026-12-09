@@ -1,35 +1,23 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title id="page-title">Info Lowongan Kerja - LokerJabar</title>
-    <meta property="og:title" id="og-title" content="Info Lowongan Kerja - LokerJabar" />
-    <meta property="og:description" content="Cek kualifikasi dan cara melamar selengkapnya di LokerJabar." />
-    <script>
-        // 1. Ambil teks judul dari alamat URL (contoh: /lowongan-kerja-pabrik-yakult)
-        const path = window.location.pathname.replace(/^\/|\/$/g, '');
-        
-        if (path) {
-            // Ubah tanda hubung (-) menjadi spasi & huruf kapital di awal kata
-            const judulHalaman = path
-                .replace(/-/g, ' ')
-                .replace(/\b\w/g, huruf => huruf.toUpperCase());
-
-            // Pasang sebagai judul halaman
-            document.title = judulHalaman + " - LokerJabar";
-            document.getElementById('og-title').setAttribute('content', judulHalaman);
-
-            // 2. Arahkan otomatis ke sistem index.html Anda tanpa mengubah file index.html
-            window.location.replace('/?lowongan=' + encodeURIComponent(path));
-        } else {
-            window.location.replace('/');
-        }
-    </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>Halaman Tidak Ditemukan - LokerJabar</title>
+  <meta name="description" content="Halaman yang Anda cari tidak tersedia. Kembali ke LokerJabar untuk melihat informasi lowongan kerja dan panduan karier.">
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f4f6f9;color:#1e293b;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    main{width:min(100%,560px);padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:16px;text-align:center;box-shadow:0 8px 28px #0f172a0d}
+    h1{margin:0 0 10px;color:#0d6efd;font-size:28px}p{line-height:1.7;color:#475569}
+    a{display:inline-block;margin-top:12px;padding:12px 18px;border-radius:9px;background:#0d6efd;color:#fff;text-decoration:none;font-weight:700}
+  </style>
 </head>
 <body>
-    <p style="font-family: sans-serif; text-align: center; margin-top: 50px;">
-        Memuat halaman lowongan...
-    </p>
+  <main>
+    <h1>Halaman tidak ditemukan</h1>
+    <p>Alamat yang Anda buka mungkin salah, sudah berubah, atau informasinya telah dihapus. Gunakan tombol di bawah untuk kembali ke halaman utama LokerJabar.</p>
+    <a href="/">Kembali ke Beranda</a>
+  </main>
 </body>
 </html>

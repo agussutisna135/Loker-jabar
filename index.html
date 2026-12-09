@@ -38,16 +38,16 @@
 <meta property="og:title" content="Info Lowongan Kerja Terbaru | LokerJabar.my.id">
 <meta property="og:description" content="Temukan informasi lowongan kerja terbaru di Sukabumi dan Jawa Barat. Periksa sumber resmi dan cara melamar di LokerJabar.my.id.">
 <meta property="og:url" content="https://lokerjabar.my.id/">
-<meta property="og:image" content="https://lokerjabar.my.id/poster-template.png?v=3">
-<meta property="og:image:secure_url" content="https://lokerjabar.my.id/poster-template.png?v=3">
+<meta property="og:image" content="https://lokerjabar.my.id/favicon-512.png">
+<meta property="og:image:secure_url" content="https://lokerjabar.my.id/favicon-512.png">
 <meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1732">
-<meta property="og:image:height" content="908">
-<meta property="og:image:alt" content="Informasi lowongan kerja terbaru LokerJabar.my.id">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Logo LokerJabar.my.id">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Info Lowongan Kerja Terbaru | LokerJabar.my.id">
 <meta name="twitter:description" content="Informasi lowongan kerja terbaru di Sukabumi dan Jawa Barat.">
-<meta name="twitter:image" content="https://lokerjabar.my.id/poster-template.png?v=3">
+<meta name="twitter:image" content="https://lokerjabar.my.id/favicon-512.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -680,7 +680,7 @@ window.LOKERJABAR_BANNER_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB
 
 <!-- Login dan Panel Admin dimuat dari admin.html. -->\n<script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc, onSnapshot, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc, onSnapshot, updateDoc, increment, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 // Muat panel admin secara terpisah. Jika admin.html belum tersedia,
@@ -721,6 +721,7 @@ const ADMIN_EMAILS = [
 ];
 const JOBS_COLLECTION = "jobs";
 const jobsCollection = collection(db, JOBS_COLLECTION);
+let jobsUnsubscribe = null;
 
 (function(){
 "use strict";
@@ -930,35 +931,58 @@ function setJobDataStatus(message, kind="info"){
   box.style.display="block";box.textContent=message;
   box.style.borderLeft=kind==="error"?"4px solid #dc2626":"4px solid #d97706";
 }
+function subscribeJobs(includeAll=false){
+  if(jobsUnsubscribe){jobsUnsubscribe();jobsUnsubscribe=null;}
+  const status=$("backupStatus");
+  const target=includeAll?jobsCollection:query(jobsCollection,where("status","==","published"));
+  jobsUnsubscribe=onSnapshot(target,(snapshot)=>{
+    jobs=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+    renderJobs();openRequestedJobIfReady();
+    setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":"Belum ada lowongan aktif yang dapat ditampilkan.",jobs.length?"info":"warning");
+    const adminModal=$("adminModal");
+    if(includeAll&&adminModal&&adminModal.classList.contains("open"))renderAdmin();
+  },(error)=>{
+    console.error("Firestore listener",error);
+    if(status)status.textContent="Tidak dapat membaca Firestore: "+(error.code||error.message);
+    setJobDataStatus("Gagal membaca database lowongan: "+(error.code||error.message)+". Periksa koneksi internet, akun admin, dan Firestore Rules.","error");
+  });
+}
+async function loadAdminJobs(){
+  try{
+    const snap=await getDocs(jobsCollection);
+    jobs=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderJobs();renderAdmin();subscribeJobs(true);
+    const status=$("backupStatus");
+    if(status)status.textContent="Mode admin aktif · Semua data lowongan berhasil dimuat dari Firestore.";
+    return true;
+  }catch(error){
+    console.error("Admin Firestore read",error);
+    const status=$("backupStatus");
+    if(status)status.textContent="Akses data admin ditolak: "+(error.code||error.message)+". Periksa UID admin pada firestore.rules.";
+    return false;
+  }
+}
 async function initializeJobs(){
   const status=$("backupStatus");if(status)status.textContent="Menghubungkan ke Firebase Firestore…";
   setJobDataStatus("Sedang memuat informasi lowongan…");
   try{
-    const snap=await getDocs(jobsCollection);
-    if(snap.empty){
-      const local=loadLocalJobs();
-      if(local.length){jobs=local;for(const job of jobs)await setDoc(doc(db,JOBS_COLLECTION,String(job.id)),job);}
-      else jobs=[];
-    }else{jobs=snap.docs.map(d=>({id:d.id,...d.data()}));}
+    // Pengunjung hanya meminta dokumen berstatus published agar query sesuai Firestore Rules.
+    const publicJobsQuery=query(jobsCollection,where("status","==","published"));
+    const snap=await getDocs(publicJobsQuery);
+    jobs=snap.docs.map(d=>({id:d.id,...d.data()}));
     renderFilters();renderJobs();openRequestedJobIfReady();
-    if(status)status.textContent="Terhubung ke Firestore · Koleksi: "+JOBS_COLLECTION;
-    setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":"Koneksi database berhasil, tetapi koleksi 'jobs' masih kosong. Tambahkan lowongan yang benar-benar aktif melalui panel admin agar tampil di halaman.",jobs.length?"info":"warning");
-    onSnapshot(jobsCollection,(snapshot)=>{
-      jobs=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderJobs();openRequestedJobIfReady();
-      setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":"Koleksi 'jobs' belum berisi lowongan. Tambahkan lowongan aktif melalui panel admin.",jobs.length?"info":"warning");
-      const adminModal=$("adminModal");if(adminModal&&adminModal.classList.contains("open"))renderAdmin();
-    },(error)=>{
-      console.error("Firestore listener",error);
-      if(status)status.textContent="Tidak dapat membaca Firestore: "+(error.code||error.message);
-      setJobDataStatus("Gagal membaca database lowongan: "+(error.code||error.message)+". Periksa koneksi internet dan Firestore Rules.","error");
-    });
+    if(status)status.textContent="Terhubung ke Firebase Firestore · Menampilkan lowongan aktif.";
+    setJobDataStatus(jobs.length?"Data lowongan aktif berhasil dimuat.":"Belum ada lowongan aktif yang dipublikasikan.",jobs.length?"info":"warning");
+    subscribeJobs(false);
   }catch(error){
     console.error("Firestore init",error);
     if(status)status.textContent="Koneksi Firestore gagal: "+(error.code||error.message)+". Periksa Rules dan nama koleksi.";
-    jobs=loadLocalJobs();renderFilters();renderJobs();openRequestedJobIfReady();
-    setJobDataStatus("Database lowongan gagal dimuat ("+(error.code||error.message)+"). Data cadangan lokal: "+jobs.length+" lowongan. Periksa Firestore Rules dan koneksi Firebase.","error");
+    jobs=loadLocalJobs().filter(j=>j.status==="published"&&!expired(j));
+    renderFilters();renderJobs();openRequestedJobIfReady();
+    setJobDataStatus("Database lowongan gagal dimuat ("+(error.code||error.message)+"). Data cadangan lokal yang dapat ditampilkan: "+jobs.length+" lowongan. Periksa Firestore Rules dan koneksi Firebase.","error");
   }
 }
+
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function safeUrl(value,mailAllowed=true){try{const u=new URL(value);if(u.protocol==="https:"||u.protocol==="http:")return u.href;if(mailAllowed&&u.protocol==="mailto:")return u.href}catch(e){}return ""}
 function dateLabel(iso){if(!iso)return"—";try{return new Date(iso+"T00:00:00").toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})}catch(e){return iso}}
@@ -1147,9 +1171,12 @@ function isAllowedAdmin(user){
   const email=String(user?.email||"").trim().toLowerCase();
   return email && ADMIN_EMAILS.some(x=>x!=="GANTI_DENGAN_EMAIL_ADMIN_ANDA" && String(x).trim().toLowerCase()===email);
 }
-function openLogin(){
+async function openLogin(){
   if(auth.currentUser && isAllowedAdmin(auth.currentUser)){
-    $("adminModal").classList.add("open");renderAdmin();return;
+    const loaded=await loadAdminJobs();
+    if(loaded){$("adminModal").classList.add("open");renderAdmin();}
+    else $("loginStatus").textContent="Akses data admin ditolak. Periksa UID akun pada firestore.rules.";
+    return;
   }
   $("loginStatus").textContent="";
   $("loginModal").classList.add("open");
@@ -1166,6 +1193,12 @@ $("loginBtn").onclick=async()=>{
       status.textContent="Akun ini tidak memiliki izin admin LokerJabar.";
       return;
     }
+    const adminDataLoaded=await loadAdminJobs();
+    if(!adminDataLoaded){
+      await signOut(auth);
+      status.textContent="Login berhasil, tetapi akses data admin ditolak. Periksa UID akun pada firestore.rules.";
+      return;
+    }
     $("loginModal").classList.remove("open");
     $("adminModal").classList.add("open");
     $("adminPass").value="";
@@ -1178,7 +1211,7 @@ $("loginBtn").onclick=async()=>{
 };
 $("adminPass").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
 $("logoutAdmin").onclick=async()=>{
-  try{await signOut(auth);$("adminModal").classList.remove("open");resetForm();}
+  try{await signOut(auth);$("adminModal").classList.remove("open");resetForm();jobs=jobs.filter(j=>j.status==="published"&&!expired(j));renderJobs();subscribeJobs(false);}
   catch(error){alert("Gagal keluar dari akun: "+(error.code||error.message))}
 };
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("open"));
@@ -1330,8 +1363,6 @@ if (new URLSearchParams(location.search).get("admin") === "1" && adminUiReady) o
           gambar.parentNode.insertBefore(kotakInisial, gambar);
         }
       });
-    }
-
     }
 
     const observer = new MutationObserver(() => gantiLogoDefault());
