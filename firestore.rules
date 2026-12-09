@@ -11,7 +11,9 @@ service cloud.firestore {
       // Pengunjung hanya boleh menaikkan dua penghitung, masing-masing tepat satu.
       allow update: if isAdmin()
         || (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount', 'views'])
+          resource.data.status == "published"
+          && request.resource.data.status == "published"
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount', 'views'])
           && request.resource.data.diff(resource.data).affectedKeys().hasAll(['viewCount', 'views'])
           && request.resource.data.get('viewCount', 0) == resource.data.get('viewCount', 0) + 1
           && request.resource.data.get('views', 0) == resource.data.get('views', 0) + 1
