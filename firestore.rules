@@ -7,8 +7,16 @@ service cloud.firestore {
     }
     match /jobs/{jobId} {
       allow read: if isAdmin() || resource.data.status == "published";
-      allow create, update: if isAdmin();
-      allow delete: if false;
+      allow create: if isAdmin();
+      // Pengunjung hanya boleh menaikkan dua penghitung, masing-masing tepat satu.
+      allow update: if isAdmin()
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount', 'views'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasAll(['viewCount', 'views'])
+          && request.resource.data.get('viewCount', 0) == resource.data.get('viewCount', 0) + 1
+          && request.resource.data.get('views', 0) == resource.data.get('views', 0) + 1
+        );
+      allow delete: if isAdmin();
     }
     match /{document=**} {
       allow read, write: if false;
