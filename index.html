@@ -809,8 +809,7 @@ function toIsoDate(value){
 function setJobPostingSchema(job,url){
   const old=document.getElementById("jobPostingJsonLd");
   if(old)old.remove();
-  // JobPosting hanya dibuat untuk satu lowongan aktif dengan data inti lengkap.
-  // Halaman daftar, draft, lowongan kedaluwarsa, dan data yang tidak lengkap tidak diberi schema.
+  // Schema hanya untuk satu lowongan terbit yang belum kedaluwarsa dan datanya lengkap.
   if(!job || job.status!=="published" || expired(job))return;
   const datePosted=toIsoDate(job.createdAt);
   const positions=Array.isArray(job.positions)?job.positions.filter(Boolean):[];
@@ -820,7 +819,7 @@ function setJobPostingSchema(job,url){
   if(!job.title||!job.company||!job.location||!datePosted||!positions.length||!qualifications.length||!applyUrl)return;
   const parts=[
     job.summary,
-    positions.length?"Posisi yang dibutuhkan: "+positions.join(". "):"",
+    "Posisi yang dibutuhkan: "+positions.join(". "),
     duties.length?"Tugas pekerjaan: "+duties.join(". "):"",
     "Kualifikasi: "+qualifications.join(". "),
     job.howToApply,
