@@ -1315,6 +1315,7 @@ async function initializeJobs(){
 }
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function safeUrl(value,mailAllowed=true){try{const u=new URL(value);if(u.protocol==="https:"||u.protocol==="http:")return u.href;if(mailAllowed&&u.protocol==="mailto:")return u.href}catch(e){}return ""}
+function isSpecificSourceUrl(value){const clean=safeUrl(value,false);if(!clean)return false;try{const u=new URL(clean);return u.pathname!=="/"||u.search.length>0||u.hash.length>0}catch(e){return false}}
 function dateLabel(iso){if(!iso)return"—";try{return new Date(iso+"T00:00:00").toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})}catch(e){return iso}}
 function expired(job){return job.deadline&&job.deadline<new Date().toISOString().slice(0,10)}
 function fillSelect(id,items){$(id).innerHTML=items.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("")}
@@ -1452,7 +1453,7 @@ if(!j||j.status!=="published"||expired(j))return;
 $("home").classList.add("hide");$("hero").classList.add("hide");$("searchArea").classList.add("hide");$("locationFilter").closest(".lj-filter-selects").classList.add("hide");$("staticPage").classList.add("hide");
 $("panduan-loker").classList.add("hide");$("panduan-lanjutan").classList.add("hide");$("panduan-wilayah-jabar").classList.add("hide");
 const d=$("detail");d.classList.remove("hide");
-const source=safeUrl(j.source,false),apply=safeUrl(j.applyLink,true)||source,logoInfo=companyLogoInfo(j);
+const source=safeUrl(j.source,false),sourceSpecific=isSpecificSourceUrl(j.source),rawApply=safeUrl(j.applyLink,true)||source,apply=isSpecificSourceUrl(rawApply)?rawApply:"",logoInfo=companyLogoInfo(j);
 const intro=j.summary||`${j.company} membuka kesempatan kerja untuk posisi ${((j.positions||[]).slice(0,3)).join(", ")}.`;
 const positions=(j.positions||[]).map(x=>`<li>${escapeHtml(x)}</li>`).join("");
 const qualifications=(j.qualifications||[]).length?j.qualifications.map(x=>`<li>${escapeHtml(x)}</li>`).join(""):"<li>Silakan periksa tautan sumber untuk persyaratan lengkap.</li>";
@@ -1461,15 +1462,14 @@ const logoHtml=`<img class="post-logo" src="${escapeHtml(logoInfo.src)}" alt="Lo
 d.innerHTML=`<div class="post-detail"><button class="btn btn-light back" id="backBtn" style="margin:14px 14px 0">← Kembali ke daftar</button>
 <div class="post-banner"><div class="post-banner-inner">${logoHtml}<p class="post-company">${escapeHtml(j.company)}</p><span class="post-hiring">INFO LOWONGAN KERJA</span></div></div>
 <article class="post-body"><h2>Lowongan Kerja ${escapeHtml(j.company)} ${escapeHtml(j.location)} Terbaru</h2>
-<div class="post-meta-line">📍 ${escapeHtml(j.location)} · 🏷 ${escapeHtml(j.category)} · 📅 ${escapeHtml(dateLabel(j.createdAt?.slice(0,10)))}${j.deadline?` · Batas: ${dateLabel(j.deadline)}`:""}) · ${j.verified==="verified"?"✓ Sumber diperiksa":"Belum terverifikasi"} · 👁 <span id="detailViewCount">${Number(j.viewCount||0).toLocaleString("id-ID")}</span> View</div>
+<div class="post-meta-line">📍 ${escapeHtml(j.location)} · 🏷 ${escapeHtml(j.category)} · 📅 ${escapeHtml(dateLabel(j.createdAt?.slice(0,10)))}${j.deadline?` · Batas: ${dateLabel(j.deadline)}`:""}) · ${j.verified==="verified"&&sourceSpecific?"✓ Sumber diperiksa":"⚠ Sumber belum dapat diverifikasi"} · 👁 <span id="detailViewCount">${Number(j.viewCount||0).toLocaleString("id-ID")}</span> View</div>
 <p class="post-intro">${escapeHtml(intro)}</p>
 <h3>📌 Dibutuhkan Untuk Posisi:</h3><ul class="post-positions">${positions}</ul>
 ${description}<h3>📋 Kualifikasi:</h3><ul>${qualifications}</ul>
 ${j.salary?`<p><b>💰 Gaji:</b> ${escapeHtml(j.salary)}</p>`:""}
 ${j.profile?`<h3>🏢 Tentang perusahaan</h3><p>${escapeHtml(j.profile)}</p>`:""}
 ${j.howToApply?`<h3>📝 Cara melamar</h3><p>${escapeHtml(j.howToApply)}</p>`:""}
-<div class="post-linkbox"><b>Info selengkapnya / Lamaran:</b>${apply?`<a href="${escapeHtml(apply)}" target="_blank" rel="noopener noreferrer">${escapeHtml(apply)}</a>`:"<p>Link pendaftaran belum tersedia, cek sumber resmi.</p>"}
-${source?`<b style="display:block;margin-top:10px">Sumber informasi:</b><a href="${escapeHtml(source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source)}</a>`:""}</div>
+<div class="post-linkbox"><b>Info selengkapnya / Lamaran:</b>${apply?`<a href="${escapeHtml(apply)}" target="_blank" rel="noopener noreferrer">Buka halaman pendaftaran / pengumuman</a>`:"<p>Tautan pendaftaran langsung belum tersedia. Periksa kanal resmi perusahaan sebelum mengirim lamaran.</p>"} ${sourceSpecific?`<b style="display:block;margin-top:10px">Sumber informasi:</b><a href="${escapeHtml(source)}" target="_blank" rel="noopener noreferrer">Buka pengumuman sumber asli</a>`:source?`<b style="display:block;margin-top:10px">Status sumber informasi:</b><p>Tautan yang dicantumkan hanya menuju halaman utama situs, bukan halaman pengumuman lowongan yang spesifik. Informasi ini belum dapat diverifikasi melalui tautan tersebut.</p>`:"<p>Tautan sumber asli belum dicantumkan.</p>"}</div>
 <div class="post-separator">━━━━━━━━━━━━━━━━━━</div>
 <div class="post-channel"><b>📢 Gabung Channel Informasi Lowongan:</b><a href="https://whatsapp.com/channel/0029VbEhLf8GU3BIgApP8D3d" target="_blank" rel="noopener noreferrer">📌 Channel WhatsApp LokerJabar</a><a href="https://t.me/lokersukabumijabar" target="_blank" rel="noopener noreferrer">✈️ Channel Telegram LokerJabar</a></div>
 <div class="post-action-buttons"><button class="btn btn-green" id="waShare">Bagikan Teks WhatsApp</button><button class="btn btn-outline" id="copyLink">Salin Link Postingan</button></div>
@@ -1569,6 +1569,7 @@ $("jobForm").addEventListener("submit",async e=>{
  if(!title||!company||!positions.length){alert("Judul, perusahaan, dan posisi wajib diisi");return}
  const src=safeUrl(source,false);
  if(!src){alert("URL sumber informasi harus berupa URL http/https yang valid");return}
+ if(!isSpecificSourceUrl(src)){alert("Masukkan tautan langsung ke halaman pengumuman lowongan atau formulir pendaftaran, bukan halaman utama situs (contoh: halaman detail Indeed/perusahaan).");return}
  const id=editingId||("job-"+Date.now().toString(36));const old=jobs.find(j=>j.id===id);
  let uploadedLogo="";const upload=$("fLogoUpload").files&&$("fLogoUpload").files[0];
  try{if(upload)uploadedLogo=await compressLogoFile(upload)}catch(error){alert("Logo gagal diproses. Coba file gambar lain.");return}
@@ -1577,7 +1578,7 @@ $("jobForm").addEventListener("submit",async e=>{
  const selectedLogo=uploadedLogo||logoUrl||(old&&old.logo)||savedCompanyLogo||"";
  if(selectedLogo.startsWith("data:image/")&&selectedLogo.length>180000){alert("File logo terlalu besar setelah diproses. Gunakan gambar yang lebih sederhana.");return}
  const record={id,title,company,location:$("fLocation").value,category:$("fCategory").value,type:$("fType").value,logo:selectedLogo,salary:$("fSalary").value.trim(),deadline:$("fDeadline").value,summary:$("fSummary").value.trim(),profile:$("fProfile").value.trim(),positions,qualifications:lines("fQualifications"),description:lines("fDescription"),howToApply:$("fHowToApply").value.trim(),applyLink:(old&&old.applyLink)||src,source:src,status:$("fStatus").value,verified:$("fVerified").value,viewCount:Number(old?.viewCount||0),createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
- if(record.verified==="verified"&&!record.source){alert("Lowongan verified harus memiliki sumber");return}
+ if(record.verified==="verified"&&!isSpecificSourceUrl(record.source)){alert("Status Sumber diperiksa hanya boleh dipilih jika tautan langsung ke pengumuman spesifik sudah tersedia dan diperiksa.");return}
  if(old){jobs=jobs.map(j=>j.id===id?record:j)}else jobs.unshift(record);
  if(await saveJobs()){resetForm();renderJobs();renderAdmin();$("adminMsg").innerHTML='<div class="successmsg">Data lowongan berhasil disimpan ke Firebase Firestore. Logo perusahaan tersimpan dan dapat digunakan kembali pada lowongan dengan nama perusahaan yang sama.</div>'}
 });
