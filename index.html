@@ -828,6 +828,30 @@ body{background:var(--lj-soft);color:var(--lj-navy);font-family:Arial,Helvetica,
   }
 }
 
+
+/* ===== Final correction: hero headline and job-card trust badge ===== */
+@media (max-width: 700px) {
+  .lj-hero h2 {
+    max-width: 560px !important;
+    font-size: clamp(27px, 6.2vw, 34px) !important;
+    line-height: 1.13 !important;
+    letter-spacing: -.65px !important;
+    word-spacing: .02em !important;
+    overflow-wrap: normal !important;
+    white-space: normal !important;
+    margin: 2px 0 10px !important;
+  }
+  .lj-hero h2 br { display: none !important; }
+  .jobtop .badge { display: none !important; }
+}
+@media (max-width: 390px) {
+  .lj-hero h2 {
+    font-size: 27px !important;
+    line-height: 1.14 !important;
+    letter-spacing: -.45px !important;
+  }
+}
+
 </style>
 
 <!-- Banner LokerJabar tertanam di dalam file HTML ini (data URI). -->
@@ -916,7 +940,7 @@ window.LOKERJABAR_BANNER_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB
 <section class="lj-hero" id="hero">
   <div class="lj-hero-bg" aria-hidden="true"></div>
   <div class="lj-hero-content">
-    <h2>Temukan Lowongan<br>Kerja<br>di <span>Jawa Barat</span></h2>
+    <h2>Temukan Lowongan Kerja di <span>Jawa Barat</span></h2>
     <p>Karir impian Anda, mulai di sini!</p>
     <div class="lj-underline"></div>
     <div id="searchArea" class="lj-searchrow">
@@ -1365,7 +1389,6 @@ function renderJobs(){
     <a class="jobtitle jobtitle-link" href="${escapeHtml(jobUrl(j))}">${escapeHtml(j.title)}</a>
     <div class="meta"><span>▦ ${escapeHtml(j.company)}</span><span>📍 ${escapeHtml(j.location)}</span><span>▦ ${escapeHtml(dateLabel(j.createdAt?.slice(0,10)))}</span><span class="job-view-count" aria-label="Jumlah kunjungan">👁 ${Number(j.viewCount||0).toLocaleString("id-ID")} View</span></div>
    </div>
-   <span class="badge ${verified?"verified":""}">${verified?"✓ Verified":"Info"}</span>
    <button class="job-action" type="button">Lihat Detail →</button>
   </div>`;
   attachLogoFallback(card);
