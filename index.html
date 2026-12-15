@@ -1052,7 +1052,7 @@ window.LOKERJABAR_BANNER_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB
 
 <!-- Login dan Panel Admin dimuat dari admin.html. -->\n<script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc, onSnapshot, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc, onSnapshot, updateDoc, increment, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 // Muat panel admin secara terpisah. Jika admin.html belum tersedia,
@@ -1092,6 +1092,7 @@ const ADMIN_EMAILS = [
   "agussutisna135@gmail.com"
 ];
 const JOBS_COLLECTION = "jobs";
+const FIRESTORE_ADMIN_UID = "Bl7rzmlh7WVyVisubzAvnbcIESf1";
 const jobsCollection = collection(db, JOBS_COLLECTION);
 
 (function(){
@@ -1283,24 +1284,35 @@ function setJobDataStatus(message, kind="info"){
   box.style.display="block";box.textContent=message;
   box.style.borderLeft=kind==="error"?"4px solid #dc2626":"4px solid #d97706";
 }
-async function initializeJobs(){
-  const status=$("backupStatus");if(status)status.textContent="Menghubungkan ke Firebase Firestore…";
+let stopJobsListener = null;
+async function initializeJobs(adminMode=false){
+  const status=$("backupStatus");
+  const canReadAll = Boolean(adminMode && auth.currentUser && auth.currentUser.uid === FIRESTORE_ADMIN_UID);
+  // Firestore Security Rules are not filters: public list queries must explicitly
+  // constrain results to published documents. Only the designated admin UID may
+  // request the complete collection, including drafts and closed listings.
+  const readableJobs = canReadAll
+    ? jobsCollection
+    : query(jobsCollection, where("status", "==", "published"));
+  if(stopJobsListener){stopJobsListener();stopJobsListener=null;}
+  if(status)status.textContent=canReadAll
+    ? "Menghubungkan panel admin ke seluruh data lowongan…"
+    : "Menghubungkan ke daftar lowongan publik…";
   setJobDataStatus("Sedang memuat informasi lowongan…");
+  jobsLoading=true;renderJobs();
   try{
-    const snap=await getDocs(jobsCollection);
-    if(snap.empty){
-      const local=loadLocalJobs();
-      if(local.length){jobs=local;for(const job of jobs)await setDoc(doc(db,JOBS_COLLECTION,String(job.id)),job);}
-      else jobs=[];
-    }else{jobs=snap.docs.map(d=>({id:d.id,...d.data()}));}
-    jobsLoading=false;
-    renderFilters();renderJobs();openRequestedJobIfReady();
-    if(status)status.textContent="Terhubung ke Firestore · Koleksi: "+JOBS_COLLECTION;
-    setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":"Koneksi database berhasil, tetapi koleksi 'jobs' masih kosong. Tambahkan lowongan yang benar-benar aktif melalui panel admin agar tampil di halaman.",jobs.length?"info":"warning");
-    onSnapshot(jobsCollection,(snapshot)=>{
+    const snap=await getDocs(readableJobs);
+    jobs=snap.docs.map(d=>({id:d.id,...d.data()}));
+    jobsLoading=false;renderFilters();renderJobs();openRequestedJobIfReady();
+    if(status)status.textContent=canReadAll
+      ? "Admin terhubung · Seluruh status lowongan dapat dikelola."
+      : "Terhubung ke Firestore · Hanya lowongan publik berstatus published yang dimuat.";
+    setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":(canReadAll?"Belum ada data lowongan di koleksi jobs.":"Belum ada lowongan berstatus published yang tersedia."),jobs.length?"info":"warning");
+    stopJobsListener=onSnapshot(readableJobs,(snapshot)=>{
       jobs=snapshot.docs.map(d=>({id:d.id,...d.data()}));jobsLoading=false;renderJobs();openRequestedJobIfReady();
-      setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":"Koleksi 'jobs' belum berisi lowongan. Tambahkan lowongan aktif melalui panel admin.",jobs.length?"info":"warning");
-      const adminModal=$("adminModal");if(adminModal&&adminModal.classList.contains("open"))renderAdmin();
+      setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":(canReadAll?"Belum ada data lowongan di koleksi jobs.":"Belum ada lowongan berstatus published yang tersedia."),jobs.length?"info":"warning");
+      const adminModal=$("adminModal");
+      if(canReadAll && adminModal && adminModal.classList.contains("open"))renderAdmin();
     },(error)=>{
       console.error("Firestore listener",error);
       if(status)status.textContent="Tidak dapat membaca Firestore: "+(error.code||error.message);
@@ -1310,7 +1322,7 @@ async function initializeJobs(){
     console.error("Firestore init",error);
     if(status)status.textContent="Koneksi Firestore gagal: "+(error.code||error.message)+". Periksa Rules dan nama koleksi.";
     jobs=loadLocalJobs();jobsLoading=false;renderFilters();renderJobs();openRequestedJobIfReady();
-    setJobDataStatus("Database lowongan gagal dimuat ("+(error.code||error.message)+"). Data cadangan lokal: "+jobs.length+" lowongan. Periksa Firestore Rules dan koneksi Firebase.","error");
+    setJobDataStatus("Database lowongan gagal dimuat ("+(error.code||error.message)+"). Data cadangan browser: "+jobs.length+" data. Periksa Firestore Rules dan koneksi Firebase.","error");
   }
 }
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -1509,7 +1521,9 @@ function isAllowedAdmin(user){
 }
 function openLogin(){
   if(auth.currentUser && isAllowedAdmin(auth.currentUser)){
-    $("adminModal").classList.add("open");renderAdmin();return;
+    $("adminModal").classList.add("open");
+    initializeJobs(true).then(()=>renderAdmin());
+    renderAdmin();return;
   }
   $("loginStatus").textContent="";
   $("loginModal").classList.add("open");
@@ -1530,6 +1544,7 @@ $("loginBtn").onclick=async()=>{
     $("adminModal").classList.add("open");
     $("adminPass").value="";
     status.textContent="";
+    await initializeJobs(true);
     renderAdmin();
   }catch(error){
     console.error("Firebase Auth login:",error);
@@ -1538,8 +1553,12 @@ $("loginBtn").onclick=async()=>{
 };
 $("adminPass").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
 $("logoutAdmin").onclick=async()=>{
-  try{await signOut(auth);$("adminModal").classList.remove("open");resetForm();}
-  catch(error){alert("Gagal keluar dari akun: "+(error.code||error.message))}
+  try{
+    await signOut(auth);
+    $("adminModal").classList.remove("open");
+    resetForm();
+    await initializeJobs(false);
+  }catch(error){alert("Gagal keluar dari akun: "+(error.code||error.message))}
 };
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("open"));
 function resetForm(){editingId=null;$("jobForm").reset();$("jobId").value="";$("formHeading").textContent="Tambah Lowongan";clearLogoUploadPreview()}
