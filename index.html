@@ -957,8 +957,8 @@ window.LOKERJABAR_BANNER_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB
   </div>
 </section>
 <main class="wrap lj-main">
-<section id="home" aria-labelledby="latestJobsTitle"><div class="sectionhead"><h3 id="latestJobsTitle">💼 Lowongan Terbaru</h3><span class="muted" id="countLabel"></span></div><div id="jobDataStatus" role="status" aria-live="polite" class="panel" style="display:none;margin:12px 0;padding:14px"></div>
-<div class="cards" id="jobList" aria-live="polite" aria-busy="false"></div></section>
+<section id="home" aria-labelledby="latestJobsTitle"><div class="sectionhead"><h3 id="latestJobsTitle">💼 Lowongan Terbaru</h3><span class="muted" id="countLabel">Memuat…</span></div><div id="jobDataStatus" role="status" aria-live="polite" class="panel" style="display:none;margin:12px 0;padding:14px"></div>
+<div class="cards" id="jobList" aria-live="polite" aria-busy="true"><div class="panel empty" style="grid-column:1/-1">Memuat lowongan kerja...</div></div></section>
 <section id="detail" class="hide"></section>
 <section id="staticPage" class="hide"></section>
 <section class="panel" id="panduan-loker" aria-labelledby="panduanTitle" style="margin-top:18px">
@@ -1103,6 +1103,7 @@ const categories=["Semua Kategori","Pabrik / Manufaktur","Administrasi / Kantor"
 const $=id=>document.getElementById(id);
 let selectedLocation="Semua Wilayah",selectedCategory="Semua Kategori",search="",tap=0,tapTimer=null,editingId=null;
 let jobs=[];
+let jobsLoading=true;
 
 const VIEWER_ID_KEY = "lokerjabar_viewer_id_v1";
 const VIEWED_JOBS_KEY = "lokerjabar_viewed_jobs_v1";
@@ -1292,11 +1293,12 @@ async function initializeJobs(){
       if(local.length){jobs=local;for(const job of jobs)await setDoc(doc(db,JOBS_COLLECTION,String(job.id)),job);}
       else jobs=[];
     }else{jobs=snap.docs.map(d=>({id:d.id,...d.data()}));}
+    jobsLoading=false;
     renderFilters();renderJobs();openRequestedJobIfReady();
     if(status)status.textContent="Terhubung ke Firestore · Koleksi: "+JOBS_COLLECTION;
     setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":"Koneksi database berhasil, tetapi koleksi 'jobs' masih kosong. Tambahkan lowongan yang benar-benar aktif melalui panel admin agar tampil di halaman.",jobs.length?"info":"warning");
     onSnapshot(jobsCollection,(snapshot)=>{
-      jobs=snapshot.docs.map(d=>({id:d.id,...d.data()}));renderJobs();openRequestedJobIfReady();
+      jobs=snapshot.docs.map(d=>({id:d.id,...d.data()}));jobsLoading=false;renderJobs();openRequestedJobIfReady();
       setJobDataStatus(jobs.length?"Data lowongan berhasil dimuat.":"Koleksi 'jobs' belum berisi lowongan. Tambahkan lowongan aktif melalui panel admin.",jobs.length?"info":"warning");
       const adminModal=$("adminModal");if(adminModal&&adminModal.classList.contains("open"))renderAdmin();
     },(error)=>{
@@ -1307,7 +1309,7 @@ async function initializeJobs(){
   }catch(error){
     console.error("Firestore init",error);
     if(status)status.textContent="Koneksi Firestore gagal: "+(error.code||error.message)+". Periksa Rules dan nama koleksi.";
-    jobs=loadLocalJobs();renderFilters();renderJobs();openRequestedJobIfReady();
+    jobs=loadLocalJobs();jobsLoading=false;renderFilters();renderJobs();openRequestedJobIfReady();
     setJobDataStatus("Database lowongan gagal dimuat ("+(error.code||error.message)+"). Data cadangan lokal: "+jobs.length+" lowongan. Periksa Firestore Rules dan koneksi Firebase.","error");
   }
 }
@@ -1370,6 +1372,13 @@ function attachLogoFallback(root){
 
 function renderJobs(){
  const list=$("jobList");list.innerHTML="";
+ if(jobsLoading){
+  $("countLabel").textContent="Memuat…";
+  list.setAttribute("aria-busy","true");
+  list.innerHTML='<div class="panel empty" style="grid-column:1/-1">Memuat lowongan kerja...</div>';
+  return;
+ }
+ list.setAttribute("aria-busy","false");
  const filtered=publicJobs().filter(j=>{
   const locMatch=selectedLocation==="Semua Wilayah"||j.location===selectedLocation||j.location==="Jawa Barat";
   const catMatch=selectedCategory==="Semua Kategori"||j.category===selectedCategory;
