@@ -48,6 +48,7 @@ jobs:
           git add downloads/LokerJabar.apk
           if ! git diff --cached --quiet; then
             git commit -m "Publish latest LokerJabar Android APK"
+            git pull --rebase origin main
             git push
           fi
 
