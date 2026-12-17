@@ -417,7 +417,7 @@ function openDetail(idOrSlug, pushHistory = false) {
   detailEl.innerHTML = `
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="/" id="backToHome">Beranda</a> <span>/</span>
-      <a href="/lowongan/">Lowongan Kerja</a> <span>/</span>
+      <a href="/#jobsSection">Lowongan Kerja</a> <span>/</span>
       <span>${escapeHtml(plainText(job.company || "Detail"))}</span>
     </nav>
     ${expired ? `<div class="alert alert-danger" role="alert">
@@ -555,7 +555,7 @@ function openDetail(idOrSlug, pushHistory = false) {
   setCanonical(pageUrl);
   setRobots(expired ? "noindex,follow" : "index,follow,max-image-preview:large");
   setJobPostingSchema(job, pageUrl, expired);
-  setBottomNavActive("/lowongan/");
+  setBottomNavActive("/#jobsSection");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
