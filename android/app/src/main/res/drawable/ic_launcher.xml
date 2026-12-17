@@ -1,8 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#0D2753" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M22,32h64a7,7 0,0 1,7 7v39a7,7 0,0 1,-7 7h-64a7,7 0,0 1,-7 -7v-39a7,7 0,0 1,7 -7z"/>
-    <path android:fillColor="#1A9B82" android:pathData="M38,24h32v10h-32zM18,43h72v8h-72zM18,56h72v8h-72zM18,69h45v8h-45z"/>
-    <path android:fillColor="#1A9B82" android:pathData="M68,64l9,9 18,-21 6,6 -24,28 -15,-15z"/>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Navy L mark from the LokerJabar website logo -->
+    <path
+        android:fillColor="#142F50"
+        android:pathData="M14,15h11v65h34v14h-45z" />
+    <!-- Green briefcase -->
+    <path
+        android:fillColor="#80B7A3"
+        android:pathData="M39,25h28c3.5,0 6,2.5 6,6v3h-7v-3h-26v3h-7v-3c0,-3.5 2.5,-6 6,-6z" />
+    <path
+        android:fillColor="#80B7A3"
+        android:pathData="M32,37h42c4,0 7,3 7,7v17c0,5 -3,8 -8,8h-40c-5,0 -8,-3 -8,-8v-16c0,-5 3,-8 7,-8z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M25,43c12,9 43,10 56,0v5c-14,10 -42,9 -56,0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,49h9c1.5,0 2.5,1 2.5,2.5v8c0,1.5 -1,2.5 -2.5,2.5h-9c-1.5,0 -2.5,-1 -2.5,-2.5v-8c0,-1.5 1,-2.5 2.5,-2.5z" />
+    <!-- Rising arrow -->
+    <path
+        android:fillColor="#80B7A3"
+        android:pathData="M55,75c11,7 22,6 31,-2l-6,-7 22,-6 -5,23 -6,-7c-12,12 -27,14 -42,5 -5,-3 -9,-7 -12,-11l7,-8c3,5 6,9 11,13z" />
 </vector>
