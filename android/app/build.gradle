@@ -25,3 +25,21 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+ 
+// Generate the Android launcher icon from the exact LokerJabar website logo.
+def websiteLogoBase64 = file("src/main/assets/lokerjabar-icon.png.base64")
+def generatedLauncherIcon = file("src/main/res/drawable-nodpi/ic_launcher.png")
+
+tasks.register("generateLokerJabarLauncherIcon") {
+    inputs.file(websiteLogoBase64)
+    outputs.file(generatedLauncherIcon)
+    doLast {
+        generatedLauncherIcon.parentFile.mkdirs()
+        generatedLauncherIcon.bytes = java.util.Base64.decoder.decode(websiteLogoBase64.text.trim())
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("generateLokerJabarLauncherIcon")
+}
