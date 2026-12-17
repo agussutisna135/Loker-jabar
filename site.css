@@ -471,13 +471,13 @@ h1, h2, h3, h4 {
   z-index: -1;
   background-image:
     radial-gradient(ellipse 75% 70% at 96% 8%, rgba(30, 144, 255, 0.34) 0%, rgba(30, 144, 255, 0) 68%),
-    linear-gradient(100deg, rgba(3, 39, 108, 0.96) 0%, rgba(4, 52, 136, 0.88) 48%, rgba(6, 86, 198, 0.36) 88%, rgba(3, 62, 158, 0.46) 100%),
-    url("/assets/images/hero-gedung-sate.jpg");
-  background-size: auto, auto, 138% auto;
-  background-position: center, center, 0% 10%;
+    linear-gradient(100deg, rgba(3, 39, 108, 0.76) 0%, rgba(4, 52, 136, 0.62) 42%, rgba(6, 86, 198, 0.20) 78%, rgba(3, 62, 158, 0.30) 100%),
+    url("/hero-gedung-sate.jpg");
+  background-size: auto, auto, cover;
+  background-position: center, center, center 38%;
   background-repeat: no-repeat;
 }
-@supports (background-image: image-set(url("/assets/images/hero-gedung-sate.webp") type("image/webp"))) {
+@supports (background-image: image-set(url("/hero-gedung-sate.webp") type("image/webp"))) {
   .hero::before {
     background-image:
       radial-gradient(ellipse 75% 70% at 96% 8%, rgba(30, 144, 255, 0.34) 0%, rgba(30, 144, 255, 0) 68%),
@@ -673,8 +673,8 @@ h1, h2, h3, h4 {
 }
 @media (min-width: 640px) {
   .hero::before {
-    background-size: auto, auto, 640px auto;
-    background-position: center, center, right 2% 22%;
+    background-size: auto, auto, cover;
+    background-position: center, center, center 38%;
   }
   .hero-lead { max-width: 58ch; }
   .filter-grid {
@@ -695,8 +695,8 @@ h1, h2, h3, h4 {
 @media (min-width: 900px) {
   .hero { padding: 48px 0 54px; }
   .hero::before {
-    background-size: auto, auto, 760px auto;
-    background-position: center, center, right 6% 24%;
+    background-size: auto, auto, cover;
+    background-position: center, center, center 38%;
   }
   .hero::after { height: 60px; }
   .search-box { min-height: 54px; padding: 5px 5px 5px 18px; margin-bottom: 12px; }
@@ -1495,3 +1495,14 @@ main { flex: 1; width: 100%; min-width: 0; padding: 12px 0 28px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Tombol unduh dibuat ringkas agar foto Gedung Sate tetap menjadi fokus hero. */
+.hero-download-wrap { display:flex; justify-content:flex-start; margin:0 0 14px; }
+.hero-download {
+  display:inline-flex; align-items:center; gap:8px; padding:9px 14px;
+  border:1px solid rgba(255,255,255,.58); border-radius:999px;
+  background:rgba(7,35,87,.34); color:#fff; text-decoration:none;
+  font-size:13px; font-weight:800; box-shadow:0 4px 14px rgba(0,20,60,.16);
+  backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+}
+.hero-download:hover,.hero-download:focus-visible { background:rgba(255,255,255,.18); color:#fff; }
