@@ -67,6 +67,9 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+@media (min-width: 360px) and (max-width: 639px) {
+  .filter-grid .filter-pill:nth-child(3) { grid-column: 1 / -1; }
+}
 @media (min-width: 640px) {
   body { font-size: 15.5px; line-height: 1.65; }
 }
@@ -599,10 +602,8 @@ h1, h2, h3, h4 {
 
 /* Filter Pill Grid — Flex-Wrap (Zero Horizontal Scroll, Zero Truncation) */
 .filter-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
   display: grid;
+  align-items: stretch;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 7px;
   width: 100%;
