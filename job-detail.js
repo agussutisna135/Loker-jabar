@@ -4,7 +4,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, JOBS_COLLECTION, WA_CHANNEL_URL } from "./firebase-config.js";
 import {
-  attachLogoFallbacks, showToast, isExpired, getViewCount, plainText, slugify, makeJobPoster
+  attachLogoFallbacks, companyLogoSrc, companyLogoSvg, showToast, isExpired, getViewCount, plainText, slugify, makeJobPoster
 } from "./job-utils.js";
 import { openReportModal } from "./report-modal.js";
 
@@ -17,6 +17,20 @@ const seed = window.__LOKERJABAR_JOB__ || null;
 
 attachLogoFallbacks(document);
 
+function syncDetailCompanyLogo(job) {
+  const img = document.querySelector(".detail-logo");
+  if (!img || !job) return;
+  const fallback = companyLogoSvg(job.company || "Perusahaan");
+  img.dataset.fallback = fallback;
+  img.onerror = () => {
+    if (img.src !== fallback) img.src = fallback;
+  };
+  img.src = companyLogoSrc(job);
+  img.alt = `Logo ${job.company || "Perusahaan"}`;
+}
+
+syncDetailCompanyLogo(seed);
+
 async function syncJob() {
   if (!seed || !seed.id) return;
   const id = String(seed.id);
@@ -26,6 +40,7 @@ async function syncJob() {
     if (snap.exists()) {
       const live = { id: snap.id, ...snap.data() };
       Object.assign(seed, live);
+      syncDetailCompanyLogo(live);
       const vcEl = document.getElementById("detailViewCount");
       if (vcEl) vcEl.textContent = `${getViewCount(live).toLocaleString("id-ID")} kali`;
 
