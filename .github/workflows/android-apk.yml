@@ -39,7 +39,19 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk release/LokerJabar.apk
         working-directory: android
 
-      - name: Publish downloadable APK
+      - name: Publish APK on the official website
+        run: |
+          mkdir -p downloads
+          cp android/release/LokerJabar.apk downloads/LokerJabar.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/LokerJabar.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish latest LokerJabar Android APK"
+            git push
+          fi
+
+      - name: Publish downloadable APK release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
