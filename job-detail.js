@@ -1,0 +1,102 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, doc, getDoc, updateDoc, increment
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig, JOBS_COLLECTION, WA_CHANNEL_URL } from "./firebase-config.js";
+import {
+  attachLogoFallbacks, showToast, isExpired, getViewCount, plainText, slugify, makeJobPoster
+} from "./job-utils.js";
+import { openReportModal } from "./report-modal.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const VIEWED_KEY = "lokerjabar_viewed_jobs_v1";
+const VIEW_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+const seed = window.__LOKERJABAR_JOB__ || null;
+
+attachLogoFallbacks(document);
+
+async function syncJob() {
+  if (!seed || !seed.id) return;
+  const id = String(seed.id);
+
+  try {
+    const snap = await getDoc(doc(db, JOBS_COLLECTION, id));
+    if (snap.exists()) {
+      const live = { id: snap.id, ...snap.data() };
+      Object.assign(seed, live);
+      const vcEl = document.getElementById("detailViewCount");
+      if (vcEl) vcEl.textContent = `${getViewCount(live).toLocaleString("id-ID")} kali`;
+
+      if (live.status !== "published" || isExpired(live)) {
+        const banner = document.getElementById("liveExpiredBanner");
+        if (banner) banner.classList.remove("hide");
+        const applyBtn = document.getElementById("primaryApplyBtn");
+        if (applyBtn) applyBtn.classList.add("hide");
+        return;
+      }
+
+      // Increment view count at most once per 24 hours per browser
+      let viewed = {};
+      try { viewed = JSON.parse(localStorage.getItem(VIEWED_KEY) || "{}"); } catch (_) {}
+      const now = Date.now();
+      if (now - Number(viewed[id] || 0) >= VIEW_COOLDOWN_MS) {
+        viewed[id] = now;
+        try { localStorage.setItem(VIEWED_KEY, JSON.stringify(viewed)); } catch (_) {}
+        try {
+          await updateDoc(doc(db, JOBS_COLLECTION, id), {
+            viewCount: increment(1),
+            views: increment(1)
+          });
+          if (vcEl) vcEl.textContent = `${(getViewCount(live) + 1).toLocaleString("id-ID")} kali`;
+        } catch (_) {
+          delete viewed[id];
+          try { localStorage.setItem(VIEWED_KEY, JSON.stringify(viewed)); } catch (_) {}
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("Sinkronisasi Firestore dilewati:", err?.code || err?.message);
+  }
+}
+
+document.getElementById("reportJobBtn")?.addEventListener("click", () => {
+  if (seed) openReportModal(db, seed, location.href);
+});
+
+document.getElementById("copyLinkBtn")?.addEventListener("click", async () => {
+  const url = document.querySelector('link[rel="canonical"]')?.getAttribute("href") || location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Tautan lowongan berhasil disalin.");
+  } catch (_) {
+    showToast("Salin tautan dari bilah alamat browser Anda.");
+  }
+});
+
+let posterCanvas = null;
+document.getElementById("makePosterBtn")?.addEventListener("click", () => {
+  if (!seed) return;
+  posterCanvas = makeJobPoster(seed);
+  const img = document.getElementById("posterImg");
+  if (img) img.src = posterCanvas.toDataURL("image/png");
+  document.getElementById("posterPreview")?.classList.remove("hide");
+  document.getElementById("downloadPosterBtn")?.classList.remove("hide");
+});
+document.getElementById("downloadPosterBtn")?.addEventListener("click", () => {
+  if (!posterCanvas || !seed) return;
+  const a = document.createElement("a");
+  a.download = `poster-${slugify(seed.company)}.png`;
+  a.href = posterCanvas.toDataURL("image/png");
+  a.click();
+});
+
+const waBtn = document.getElementById("waShareBtn");
+if (waBtn && seed) {
+  const url = document.querySelector('link[rel="canonical"]')?.getAttribute("href") || location.href;
+  const text = `Lowongan Kerja ${plainText(seed.company)} (${plainText(seed.location)})\n${plainText(seed.title)}\n\nInfo lengkap & sumber:\n${url}\n\nSaluran WA LokerJabar: ${WA_CHANNEL_URL}`;
+  waBtn.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+syncJob();

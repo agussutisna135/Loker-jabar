@@ -1,0 +1,6 @@
+{
+  "name": "LokerJabar",
+  "description": "Portal informasi lowongan kerja independen dan panduan karier gratis untuk Sukabumi serta wilayah Jawa Barat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

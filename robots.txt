@@ -1,3 +1,15 @@
+User-agent: Googlebot
+Allow: /
+Disallow: /admin.html
+
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: AdsBot-Google
+Allow: /
+
 User-agent: *
 Allow: /
+Disallow: /admin.html
+
 Sitemap: https://lokerjabar.my.id/sitemap.xml
