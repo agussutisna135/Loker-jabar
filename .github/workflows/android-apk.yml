@@ -30,12 +30,13 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build APK
-        run: gradle --no-daemon :app:assembleRelease
+        run: gradle --no-daemon :app:assembleDebug
+        working-directory: android
 
       - name: Prepare APK
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/release/app-release-unsigned.apk release/LokerJabar.apk
+          cp app/build/outputs/apk/debug/app-debug.apk release/LokerJabar.apk
         working-directory: android
 
       - name: Publish downloadable APK
