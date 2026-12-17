@@ -251,7 +251,7 @@ export function slugify(value) {
 
 export function staticJobPath(job) {
   const safeId = String(job.id || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
-  return `/lowongan/${slugify(job.title)}-${safeId}.html`;
+  return `/${slugify(job.title)}-${safeId}.html`;
 }
 
 export function dynamicJobPath(job) {
