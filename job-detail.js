@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import {
   getFirestore, doc, getDoc, updateDoc, increment
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig, JOBS_COLLECTION, WA_CHANNEL_URL } from "./firebase-config.js";
+import { firebaseConfig, JOBS_COLLECTION, WA_CHANNEL_URL, TG_CHANNEL_URL } from "./firebase-config.js";
 import {
   attachLogoFallbacks, companyLogoSrc, companyLogoSvg, showToast, isExpired, getViewCount, plainText, slugify, makeJobPoster
 } from "./job-utils.js?v=20261218a";
@@ -168,7 +168,34 @@ document.getElementById("downloadPosterBtn")?.addEventListener("click", async ()
 const waBtn = document.getElementById("waShareBtn");
 if (waBtn && seed) {
   const url = document.querySelector('link[rel="canonical"]')?.getAttribute("href") || location.href;
-  const text = `Lowongan Kerja ${plainText(seed.company)} (${plainText(seed.location)})\n${plainText(seed.title)}\n\nInfo lengkap & sumber:\n${url}\n\nSaluran WA LokerJabar: ${WA_CHANNEL_URL}`;
+  const shareCompany = plainText(seed.company || "Perusahaan");
+  const shareLocation = plainText(seed.location || "Jawa Barat");
+  const sharePositions = Array.isArray(seed.positions) && seed.positions.length
+    ? seed.positions
+    : [plainText(seed.title || "Lowongan Kerja")];
+  const shareIntro = plainText(seed.summary || `${shareCompany} saat ini membuka kesempatan kerja untuk posisi ${sharePositions.join(", ")} dengan area penempatan di wilayah ${shareLocation}, Jawa Barat.`);
+  const shareYear = new Date().getFullYear();
+  const text = `Lowongan Kerja ${shareCompany} ${shareLocation} Terbaru ${shareYear}
+
+${shareIntro}
+
+Dibutuhkan Untuk Posisi :
+
+${sharePositions.map((position, index) => `${index + 1}. ${plainText(position)}`).join("\\n")}
+
+Info selengkapnya Klik tautan dibawah ini.
+
+${url}
+
+━━━━━━━━━━━━━━━━━━
+
+Gabung ke Channel WhatsApp :
+
+📌 Channel WhatsApp LokerJabar :
+${WA_CHANNEL_URL}
+
+Grup diskusi Telegram :
+${TG_CHANNEL_URL}`;
   waBtn.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
