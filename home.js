@@ -514,7 +514,32 @@ function openDetail(idOrSlug, pushHistory = false) {
   $("backToHome")?.addEventListener("click", (e) => { e.preventDefault(); showHome(); });
   $("reportJobBtn")?.addEventListener("click", () => openReportModal(db, job, pageUrl));
 
-  const waText = `Lowongan Kerja ${plainText(job.company)} (${plainText(job.location)})\n${plainText(job.title)}\n\nInfo lengkap & sumber:\n${pageUrl}\n\nSaluran WA LokerJabar: ${WA_CHANNEL_URL}`;
+  const shareCompany = plainText(job.company || "Perusahaan");
+  const shareLocation = plainText(job.location || "Jawa Barat");
+  const sharePositions = positions.length ? positions : [plainText(job.title || "Lowongan Kerja")];
+  const shareIntro = plainText(job.summary || `${shareCompany} saat ini membuka kesempatan kerja untuk posisi ${sharePositions.join(", ")} dengan area penempatan di wilayah ${shareLocation}, Jawa Barat.`);
+  const shareYear = new Date().getFullYear();
+  const waText = `Lowongan Kerja ${shareCompany} ${shareLocation} Terbaru ${shareYear}
+
+${shareIntro}
+
+Dibutuhkan Untuk Posisi :
+
+${sharePositions.map((position, index) => `${index + 1}. ${plainText(position)}`).join("\\n")}
+
+Info selengkapnya Klik tautan dibawah ini.
+
+${pageUrl}
+
+━━━━━━━━━━━━━━━━━━
+
+Gabung ke Channel WhatsApp :
+
+📌 Channel WhatsApp LokerJabar :
+${WA_CHANNEL_URL}
+
+Grup diskusi Telegram :
+${TG_CHANNEL_URL}`;
   const waBtn = $("waShareBtn");
   if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
 
