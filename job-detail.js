@@ -5,7 +5,7 @@ import {
 import { firebaseConfig, JOBS_COLLECTION, WA_CHANNEL_URL } from "./firebase-config.js";
 import {
   attachLogoFallbacks, companyLogoSrc, companyLogoSvg, showToast, isExpired, getViewCount, plainText, slugify, makeJobPoster
-} from "./job-utils.js";
+} from "./job-utils.js?v=20261218a";
 import { openReportModal } from "./report-modal.js";
 
 const app = initializeApp(firebaseConfig);
