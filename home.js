@@ -9,7 +9,7 @@ import {
   LOCATIONS, CATEGORIES, escapeHtml, plainText, safeUrl, isSpecificSourceUrl,
   classifySource, isExpired, dateLabel, toIsoDate, slugify, staticJobPath, dynamicJobPath,
   companyLogoSrc, companyLogoSvg, attachLogoFallbacks, showToast, getViewCount, makeJobPoster
-} from "./job-utils.js";
+} from "./job-utils.js?v=20261218a";
 import { openReportModal } from "./report-modal.js";
 
 // Redirect legacy ?admin=1 links directly to standalone ad-free admin.html
