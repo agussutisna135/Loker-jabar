@@ -11,7 +11,7 @@ import {
 import {
   LOCATIONS, CATEGORIES, JOB_TYPES, escapeHtml, safeUrl, isSpecificSourceUrl,
   classifySource, isExpired, dateLabel, showToast, getViewCount
-} from "./job-utils.js";
+} from "./job-utils.js?v=20261218a";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
