@@ -93,18 +93,76 @@ document.getElementById("copyLinkBtn")?.addEventListener("click", async () => {
 let posterCanvas = null;
 document.getElementById("makePosterBtn")?.addEventListener("click", () => {
   if (!seed) return;
-  posterCanvas = makeJobPoster(seed);
-  const img = document.getElementById("posterImg");
-  if (img) img.src = posterCanvas.toDataURL("image/png");
-  document.getElementById("posterPreview")?.classList.remove("hide");
-  document.getElementById("downloadPosterBtn")?.classList.remove("hide");
+  try {
+    posterCanvas = makeJobPoster(seed);
+    const img = document.getElementById("posterImg");
+    if (img) img.src = posterCanvas.toDataURL("image/png");
+    document.getElementById("posterPreview")?.classList.remove("hide");
+    document.getElementById("downloadPosterBtn")?.classList.remove("hide");
+    showToast("Poster berhasil dibuat. Tekan Unduh Poster untuk menyimpan.");
+  } catch (err) {
+    posterCanvas = null;
+    showToast("Poster gagal dibuat. Muat ulang halaman lalu coba lagi.");
+    console.error("Gagal membuat poster:", err);
+  }
 });
-document.getElementById("downloadPosterBtn")?.addEventListener("click", () => {
-  if (!posterCanvas || !seed) return;
-  const a = document.createElement("a");
-  a.download = `poster-${slugify(seed.company)}.png`;
-  a.href = posterCanvas.toDataURL("image/png");
-  a.click();
+document.getElementById("downloadPosterBtn")?.addEventListener("click", async () => {
+  if (!seed) return;
+  if (!posterCanvas) {
+    try { posterCanvas = makeJobPoster(seed); }
+    catch (err) {
+      showToast("Poster belum berhasil dibuat. Tekan Buat Poster lalu coba lagi.");
+      console.error("Gagal menyiapkan poster:", err);
+      return;
+    }
+  }
+
+  const filename = `poster-${slugify(seed.company || seed.title || "lokerjabar")}.png`;
+  const downloadBlob = (blob) => {
+    if (!blob || !blob.size) throw new Error("File poster kosong.");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+
+  try {
+    if (typeof posterCanvas.toBlob === "function") {
+      const blob = await new Promise((resolve) => posterCanvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Browser tidak dapat membuat file PNG.");
+      downloadBlob(blob);
+    } else {
+      const dataUrl = posterCanvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    showToast("Unduhan poster dimulai. Periksa folder Download di HP Anda.");
+  } catch (err) {
+    console.error("Gagal mengunduh poster:", err);
+    try {
+      const dataUrl = posterCanvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      a.target = "_blank";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("Jika file tidak tersimpan otomatis, buka gambar lalu pilih Simpan.");
+    } catch (_) {
+      showToast("Unduh poster gagal. Coba gunakan browser Chrome terbaru.");
+    }
+  }
 });
 
 const waBtn = document.getElementById("waShareBtn");
