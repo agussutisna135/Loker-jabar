@@ -929,13 +929,13 @@ main { flex: 1; width: 100%; min-width: 0; padding: 12px 0 28px; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 8px 16px;
+  gap: 4px;
+  min-height: 32px;
+  padding: 6px 12px;
   border-radius: var(--radius-pill);
   background: linear-gradient(180deg, #167cf8 0%, #0559c9 100%);
   color: #ffffff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   flex: none;
@@ -950,14 +950,14 @@ main { flex: 1; width: 100%; min-width: 0; padding: 12px 0 28px; }
   text-decoration: none;
 }
 .btn-detail:active { transform: scale(0.97); }
-.btn-detail svg { width: 15px; height: 15px; flex: none; }
+.btn-detail svg { width: 13px; height: 13px; flex: none; }
 
 @media (max-width: 350px) {
   .job-card { padding: 13px; border-radius: 16px; }
   .job-card-main { gap: 10px; }
   .job-logo { width: 48px; height: 48px; border-radius: 11px; }
   .job-card-title { font-size: 14px; }
-  .btn-detail { padding: 7px 14px; font-size: 12.5px; min-height: 36px; }
+  .btn-detail { padding: 6px 11px; font-size: 11.5px; min-height: 30px; }
 }
 @media (min-width: 420px) {
   .job-card { padding: 17px; }
