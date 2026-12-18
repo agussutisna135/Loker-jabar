@@ -32,6 +32,7 @@ export const CATEGORIES = [
   "Teknologi",
   "BUMN",
   "Fresh Graduate",
+  "Sales",
   "Lainnya"
 ];
 
