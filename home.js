@@ -1,3 +1,29 @@
+
+function showShareFallback(data) {
+  let layer = document.getElementById("shareFallback");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "shareFallback"; layer.className = "share-fallback"; layer.hidden = true;
+    layer.innerHTML = `<div class="share-fallback-panel" role="dialog" aria-modal="true" aria-label="Bagikan lowongan"><h3>Bagikan lowongan</h3><div class="share-fallback-links"></div><button type="button" class="share-fallback-close">Tutup</button></div>`;
+    document.body.appendChild(layer);
+    layer.querySelector(".share-fallback-close").addEventListener("click", () => layer.hidden = true);
+    layer.addEventListener("click", e => { if (e.target === layer) layer.hidden = true; });
+  }
+  const text = `${data.title || "Lowongan Kerja"}\n\n${data.text || ""}`;
+  const encoded = encodeURIComponent(text);
+  const url = encodeURIComponent(data.url || location.href);
+  layer.querySelector(".share-fallback-links").innerHTML = `
+    <a target="_blank" rel="noopener" href="https://wa.me/?text=${encoded}">WhatsApp</a>
+    <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${url}&text=${encoded}">Telegram</a>
+    <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a>
+    <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${url}&text=${encodeURIComponent(data.title || "Lowongan Kerja")}">X</a>
+    <button type="button" class="share-copy">Salin tautan</button>`;
+  layer.querySelector(".share-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(data.url || location.href); layer.hidden = true; }
+    catch (_) { window.prompt("Salin tautan ini:", data.url || location.href); }
+  });
+  layer.hidden = false;
+}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getFirestore, collection, doc, getDocs, onSnapshot, updateDoc, increment, query, where
@@ -477,7 +503,7 @@ function openDetail(idOrSlug, pushHistory = false) {
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;">
-            <a class="btn btn-green btn-sm" id="waShareBtn" href="#" target="_blank" rel="noopener noreferrer">Bagikan ke WhatsApp</a>
+            <button class="btn btn-share btn-sm" id="waShareBtn" type="button" aria-label="Bagikan lowongan"><svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="6" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="19" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.7 10.6 15.3 6.4M8.7 13.4l6.6 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Bagikan</button>
             <button type="button" class="btn btn-outline btn-sm" id="copyLinkBtn">Salin Tautan</button>
             <button type="button" class="btn btn-ghost btn-sm" id="makePosterBtn">Buat Poster</button>
             <button type="button" class="btn btn-outline btn-sm hide" id="downloadPosterBtn">Unduh Poster</button>
@@ -541,7 +567,14 @@ ${WA_CHANNEL_URL}
 Grup diskusi Telegram :
 ${TG_CHANNEL_URL}`;
   const waBtn = $("waShareBtn");
-  if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+  if (waBtn) {
+    waBtn.addEventListener("click", async () => {
+      const shareData = { title: `Lowongan Kerja ${shareCompany}`, text: waText, url: pageUrl };
+      if (navigator.share) {
+        try { await navigator.share(shareData); } catch (error) { if (error?.name !== "AbortError") showShareFallback(shareData); }
+      } else { showShareFallback(shareData); }
+    });
+  }
 
   $("copyLinkBtn")?.addEventListener("click", async () => {
     try {

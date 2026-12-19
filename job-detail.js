@@ -1,3 +1,29 @@
+
+function showShareFallback(data) {
+  let layer = document.getElementById("shareFallback");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "shareFallback"; layer.className = "share-fallback"; layer.hidden = true;
+    layer.innerHTML = `<div class="share-fallback-panel" role="dialog" aria-modal="true" aria-label="Bagikan lowongan"><h3>Bagikan lowongan</h3><div class="share-fallback-links"></div><button type="button" class="share-fallback-close">Tutup</button></div>`;
+    document.body.appendChild(layer);
+    layer.querySelector(".share-fallback-close").addEventListener("click", () => layer.hidden = true);
+    layer.addEventListener("click", e => { if (e.target === layer) layer.hidden = true; });
+  }
+  const text = `${data.title || "Lowongan Kerja"}\n\n${data.text || ""}`;
+  const encoded = encodeURIComponent(text);
+  const url = encodeURIComponent(data.url || location.href);
+  layer.querySelector(".share-fallback-links").innerHTML = `
+    <a target="_blank" rel="noopener" href="https://wa.me/?text=${encoded}">WhatsApp</a>
+    <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${url}&text=${encoded}">Telegram</a>
+    <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a>
+    <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${url}&text=${encodeURIComponent(data.title || "Lowongan Kerja")}">X</a>
+    <button type="button" class="share-copy">Salin tautan</button>`;
+  layer.querySelector(".share-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(data.url || location.href); layer.hidden = true; }
+    catch (_) { window.prompt("Salin tautan ini:", data.url || location.href); }
+  });
+  layer.hidden = false;
+}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getFirestore, doc, getDoc, updateDoc, increment
@@ -196,7 +222,12 @@ ${WA_CHANNEL_URL}
 
 Grup diskusi Telegram :
 ${TG_CHANNEL_URL}`;
-  waBtn.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  waBtn.addEventListener("click", async () => {
+    const data = { title: `Lowongan Kerja ${shareCompany}`, text, url };
+    if (navigator.share) {
+      try { await navigator.share(data); } catch (error) { if (error?.name !== "AbortError") showShareFallback(data); }
+    } else { showShareFallback(data); }
+  });
 }
 
 syncJob();
