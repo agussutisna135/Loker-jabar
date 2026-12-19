@@ -41,10 +41,7 @@ export function renderHeader({ isHome = false } = {}) {
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand"${brandId} href="/">
-        <picture>
-          <source srcset="/assets/images/logo.webp" type="image/webp">
-          <img class="brand-logo" src="/assets/images/logo.png" alt="Logo LokerJabar" width="48" height="48" decoding="async">
-        </picture>
+        <img class="brand-logo" src="/favicon-192.png" alt="Logo LokerJabar" width="48" height="48" fetchpriority="high" loading="eager" decoding="async">
         <span class="brand-text">
           <span class="brand-name">LokerJabar</span>
           <span class="brand-tag">Info Lowongan Kerja Jawa Barat</span>
