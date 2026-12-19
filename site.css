@@ -1505,3 +1505,10 @@ main { flex: 1; width: 100%; min-width: 0; padding: 12px 0 28px; }
 .hero-app-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 13px;border:1px solid rgba(255,255,255,.7);border-radius:999px;background:rgba(255,255,255,.94);color:#0756a5;text-decoration:none;font-size:13px;font-weight:800;line-height:1.2;box-shadow:0 3px 10px rgba(0,25,70,.13)}
 .hero-app-link:hover,.hero-app-link:focus-visible{background:#fff;color:#063e83;transform:translateY(-1px)}
 @media(max-width:480px){.hero-app-link-wrap{margin:0 0 12px}.hero-app-link{min-height:33px;padding:7px 11px;font-size:12px}}
+
+/* Logo header: space reserved and eager image loading keeps the header stable. */
+.brand-logo{display:block;width:42px;height:42px;object-fit:contain;flex:none;}
+/* Tombol aplikasi Android dibuat lebih ringkas di layar ponsel. */
+.hero-app-link-wrap{margin:0 0 12px;}
+.hero-app-link{min-height:30px;padding:6px 10px;gap:5px;font-size:11.5px;line-height:1.15;}
+@media(max-width:480px){.hero-app-link-wrap{margin:0 0 10px}.hero-app-link{min-height:28px;padding:5px 9px;font-size:10.5px;gap:4px}}
