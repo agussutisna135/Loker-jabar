@@ -1529,3 +1529,16 @@ main { flex: 1; width: 100%; min-width: 0; padding: 12px 0 28px; }
 .share-fallback-links{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .share-fallback-links a,.share-fallback-links button{border:1px solid #dce5ef;border-radius:12px;padding:12px 8px;text-align:center;text-decoration:none;background:#f8fbff;color:#23476e;font:inherit;font-weight:650;cursor:pointer}
 .share-fallback-close{margin-top:12px;width:100%;padding:10px;border:0;background:#eef2f7;border-radius:10px;font:inherit}
+
+
+/* Pagination daftar lowongan */
+.job-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 8px;padding:14px 0;border-top:1px solid #e5edf6}
+.job-pagination.hide{display:none}
+.pagination-info{font-size:12.5px;color:var(--muted,#64748b)}
+.pagination-controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.pagination-page,.pagination-arrow{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 10px;border:1px solid #d7e3f1;border-radius:10px;background:#fff;color:#24517f;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.pagination-page:hover,.pagination-arrow:not(:disabled):hover{background:#eef6ff;border-color:#8bb9e8}
+.pagination-page.is-current{background:#1266bd;border-color:#1266bd;color:#fff}
+.pagination-arrow:disabled{opacity:.38;cursor:not-allowed}
+.pagination-ellipsis{padding:0 2px;color:#8292a6}
+@media(max-width:520px){.job-pagination{justify-content:center;gap:9px;margin-top:16px}.pagination-info{width:100%;text-align:center}.pagination-controls{gap:5px}.pagination-page,.pagination-arrow{min-width:33px;height:34px;padding:0 8px;border-radius:9px}}

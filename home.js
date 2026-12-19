@@ -100,6 +100,8 @@ let selectedCategory = "Semua Kategori";
 let selectedSort = "newest";
 let searchTerm = "";
 let viewTab = "active"; // "active" | "expired"
+const JOBS_PER_PAGE = 12;
+let currentJobPage = 1;
 let pendingJobRef = readRequestedJob();
 
 // Populate filter dropdowns
@@ -112,6 +114,7 @@ function initFilters() {
     syncFilterPill(loc, "Semua Wilayah");
     loc.addEventListener("change", () => {
       selectedLocation = loc.value;
+      currentJobPage = 1;
       syncFilterPill(loc, "Semua Wilayah");
       renderJobs();
     });
@@ -122,6 +125,7 @@ function initFilters() {
     syncFilterPill(cat, "Semua Kategori");
     cat.addEventListener("change", () => {
       selectedCategory = cat.value;
+      currentJobPage = 1;
       syncFilterPill(cat, "Semua Kategori");
       renderJobs();
     });
@@ -131,6 +135,7 @@ function initFilters() {
     syncFilterPill(sort, "newest");
     sort.addEventListener("change", () => {
       selectedSort = sort.value;
+      currentJobPage = 1;
       syncFilterPill(sort, "newest");
       renderJobs();
     });
@@ -141,6 +146,7 @@ function initFilters() {
   if (input) {
     input.addEventListener("input", () => {
       searchTerm = input.value.trim();
+      currentJobPage = 1;
       if (clearBtn) clearBtn.classList.toggle("hide", !searchTerm);
       renderJobs();
     });
@@ -149,6 +155,7 @@ function initFilters() {
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
       searchTerm = (input?.value || "").trim();
+      currentJobPage = 1;
       renderJobs();
       $("jobsSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -158,6 +165,7 @@ function initFilters() {
     clearBtn.addEventListener("click", () => {
       input.value = "";
       searchTerm = "";
+      currentJobPage = 1;
       clearBtn.classList.add("hide");
       renderJobs();
       input.focus();
@@ -170,6 +178,7 @@ function initFilters() {
 
 function setTab(tab) {
   viewTab = tab;
+  currentJobPage = 1;
   $("tabActive")?.classList.toggle("active", tab === "active");
   $("tabActive")?.setAttribute("aria-selected", String(tab === "active"));
   $("tabExpired")?.classList.toggle("active", tab === "expired");
@@ -180,6 +189,47 @@ function setTab(tab) {
 function bestJobHref(job) {
   if (STATIC_SLUGS.has(String(job.id))) return staticJobPath(job);
   return dynamicJobPath(job);
+}
+
+function renderJobPagination(totalItems) {
+  const list = $("jobList");
+  if (!list) return;
+  let nav = $("jobPagination");
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.id = "jobPagination";
+    nav.className = "job-pagination";
+    nav.setAttribute("aria-label", "Navigasi halaman lowongan");
+    list.insertAdjacentElement("afterend", nav);
+  }
+  const totalPages = Math.ceil(totalItems / JOBS_PER_PAGE);
+  if (totalPages <= 1) {
+    nav.innerHTML = "";
+    nav.classList.add("hide");
+    return;
+  }
+  nav.classList.remove("hide");
+  const start = (currentJobPage - 1) * JOBS_PER_PAGE + 1;
+  const end = Math.min(currentJobPage * JOBS_PER_PAGE, totalItems);
+  const pages = new Set([1, totalPages, currentJobPage - 1, currentJobPage, currentJobPage + 1]);
+  const visible = [...pages].filter((n) => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+  let pageButtons = "";
+  let previous = 0;
+  visible.forEach((page) => {
+    if (previous && page - previous > 1) pageButtons += '<span class="pagination-ellipsis" aria-hidden="true">…</span>';
+    pageButtons += `<button type="button" class="pagination-page${page === currentJobPage ? " is-current" : ""}" data-page="${page}"${page === currentJobPage ? ' aria-current="page"' : ""} aria-label="Halaman ${page}">${page}</button>`;
+    previous = page;
+  });
+  nav.innerHTML = `<span class="pagination-info">Menampilkan ${start}–${end} dari ${totalItems} lowongan</span><div class="pagination-controls"><button type="button" class="pagination-arrow" data-page="${currentJobPage - 1}"${currentJobPage === 1 ? " disabled" : ""} aria-label="Halaman sebelumnya">‹</button>${pageButtons}<button type="button" class="pagination-arrow" data-page="${currentJobPage + 1}"${currentJobPage === totalPages ? " disabled" : ""} aria-label="Halaman berikutnya">›</button></div>`;
+  nav.querySelectorAll("button[data-page]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextPage = Number(button.dataset.page);
+      if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > totalPages || nextPage === currentJobPage) return;
+      currentJobPage = nextPage;
+      renderJobs();
+      $("jobsSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
 }
 
 function renderJobs() {
@@ -229,6 +279,7 @@ function renderJobs() {
   list.setAttribute("aria-busy", "false");
 
   if (!filtered.length) {
+    renderJobPagination(0);
     list.innerHTML = `<div class="empty-state">
       <strong>${viewTab === "expired" ? "Tidak ada arsip lowongan kedaluwarsa." : "Belum ada lowongan aktif yang cocok."}</strong>
       <p style="margin:6px 0 0;font-size:14px;">Coba ubah kata kunci pencarian, wilayah, atau kategori pekerjaan.</p>
@@ -236,8 +287,13 @@ function renderJobs() {
     return;
   }
 
+  const totalPages = Math.ceil(filtered.length / JOBS_PER_PAGE);
+  currentJobPage = Math.min(Math.max(1, currentJobPage), totalPages);
+  const pageJobs = filtered.slice((currentJobPage - 1) * JOBS_PER_PAGE, currentJobPage * JOBS_PER_PAGE);
+  renderJobPagination(filtered.length);
+
   const frag = document.createDocumentFragment();
-  filtered.forEach((job, idx) => {
+  pageJobs.forEach((job, idx) => {
     const expired = isExpired(job);
     const src = classifySource(job);
     const href = bestJobHref(job);
