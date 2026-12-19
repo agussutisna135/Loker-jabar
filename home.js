@@ -222,7 +222,7 @@ function renderJobs() {
     article.className = "job-card" + (expired ? " is-expired" : "");
     article.innerHTML = `
       <div class="job-card-main">
-        <img class="job-logo" src="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}"
+        <img class="job-logo" src="${escapeHtml(logo)}" data-original="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}" style="visibility:hidden"
           alt="Logo ${escapeHtml(job.company || "Perusahaan")}" width="82" height="82" loading="${idx < 2 ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer">
         <div class="job-card-body">
           <div class="job-card-top">
@@ -426,7 +426,7 @@ function openDetail(idOrSlug, pushHistory = false) {
     <div class="detail-layout">
       <article class="detail-card">
         <div class="detail-banner">
-          <img class="detail-logo" src="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}"
+          <img class="detail-logo" src="${escapeHtml(logo)}" data-original="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}" style="visibility:hidden"
             alt="Logo ${escapeHtml(job.company || "Perusahaan")}" width="76" height="76" referrerpolicy="no-referrer">
           <div class="detail-banner-info">
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
