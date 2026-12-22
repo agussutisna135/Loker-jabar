@@ -11,7 +11,7 @@ import {
 import {
   LOCATIONS, CATEGORIES, JOB_TYPES, escapeHtml, safeUrl, isSpecificSourceUrl,
   classifySource, isExpired, dateLabel, showToast, getViewCount
-} from "./job-utils.js";
+} from "./job-utils.js?v=20261218a";
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -228,8 +228,6 @@ function editJob(id) {
   }
   $("fSalary").value = j.salary || "";
   $("fDeadline").value = j.deadline || "";
-  $("fStreetAddress").value = j.streetAddress || j.addressStreet || "";
-  $("fPostalCode").value = j.postalCode || "";
   $("fSummary").value = j.summary || "";
   $("fProfile").value = j.profile || "";
   $("fPositions").value = (j.positions || []).join("\n");
@@ -435,8 +433,6 @@ $("jobForm").addEventListener("submit", async (e) => {
     logo: selectedLogo,
     salary: $("fSalary").value.trim(),
     deadline: $("fDeadline").value,
-    streetAddress: $("fStreetAddress").value.trim(),
-    postalCode: $("fPostalCode").value.trim(),
     summary: $("fSummary").value.trim(),
     profile: $("fProfile").value.trim(),
     positions,
