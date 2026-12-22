@@ -1,3 +1,29 @@
+
+function showShareFallback(data) {
+  let layer = document.getElementById("shareFallback");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "shareFallback"; layer.className = "share-fallback"; layer.hidden = true;
+    layer.innerHTML = `<div class="share-fallback-panel" role="dialog" aria-modal="true" aria-label="Bagikan lowongan"><h3>Bagikan lowongan</h3><div class="share-fallback-links"></div><button type="button" class="share-fallback-close">Tutup</button></div>`;
+    document.body.appendChild(layer);
+    layer.querySelector(".share-fallback-close").addEventListener("click", () => layer.hidden = true);
+    layer.addEventListener("click", e => { if (e.target === layer) layer.hidden = true; });
+  }
+  const text = `${data.title || "Lowongan Kerja"}\n\n${data.text || ""}`;
+  const encoded = encodeURIComponent(text);
+  const url = encodeURIComponent(data.url || location.href);
+  layer.querySelector(".share-fallback-links").innerHTML = `
+    <a target="_blank" rel="noopener" href="https://wa.me/?text=${encoded}">WhatsApp</a>
+    <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${url}&text=${encoded}">Telegram</a>
+    <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a>
+    <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${url}&text=${encodeURIComponent(data.title || "Lowongan Kerja")}">X</a>
+    <button type="button" class="share-copy">Salin tautan</button>`;
+  layer.querySelector(".share-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(data.url || location.href); layer.hidden = true; }
+    catch (_) { window.prompt("Salin tautan ini:", data.url || location.href); }
+  });
+  layer.hidden = false;
+}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getFirestore, collection, doc, getDocs, onSnapshot, updateDoc, increment, query, where
@@ -9,7 +35,7 @@ import {
   LOCATIONS, CATEGORIES, escapeHtml, plainText, safeUrl, isSpecificSourceUrl,
   classifySource, isExpired, dateLabel, toIsoDate, slugify, staticJobPath, dynamicJobPath,
   companyLogoSrc, companyLogoSvg, attachLogoFallbacks, showToast, getViewCount, makeJobPoster
-} from "./job-utils.js";
+} from "./job-utils.js?v=20261218a";
 import { openReportModal } from "./report-modal.js";
 
 // Redirect legacy ?admin=1 links directly to standalone ad-free admin.html
@@ -35,8 +61,6 @@ const ICON_PIN = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true
 const ICON_CAL = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6 2a.75.75 0 0 1 .75.75V4h6.5V2.75a.75.75 0 0 1 1.5 0V4h1A2.25 2.25 0 0 1 18 6.25v9.5A2.25 2.25 0 0 1 15.75 18H4.25A2.25 2.25 0 0 1 2 15.75v-9.5A2.25 2.25 0 0 1 4.25 4h1V2.75A.75.75 0 0 1 6 2ZM4 8.5v7.25c0 .14.11.25.25.25h11.5a.25.25 0 0 0 .25-.25V8.5H4Z" clip-rule="evenodd"/></svg>`;
 const ICON_EYE = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 4.5C5.9 4.5 2.58 7.2 1.4 10c1.18 2.8 4.5 5.5 8.6 5.5s7.42-2.7 8.6-5.5c-1.18-2.8-4.5-5.5-8.6-5.5Zm0 8.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm0-4.7a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z"/></svg>`;
 const ICON_ARROW = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="10" x2="15.5" y2="10"/><polyline points="11 5.5 15.5 10 11 14.5"/></svg>`;
-const ICON_WA = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.49 15.02L2 22l5.12-1.5A9.92 9.92 0 1 0 12.04 2Zm0 18.14a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.04.89.9-2.96-.2-.31a8.22 8.22 0 1 1 6.82 3.7Zm4.51-6.15c-.25-.12-1.46-.72-1.69-.8-.22-.08-.39-.12-.55.12-.16.25-.64.8-.78.97-.14.16-.29.18-.54.06a6.72 6.72 0 0 1-1.98-1.22 7.4 7.4 0 0 1-1.37-1.7c-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.16.04-.31-.02-.43-.06-.12-.55-1.34-.76-1.83-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.55c.12.16 1.73 2.65 4.2 3.71.59.25 1.05.4 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.46-.6 1.66-1.17.2-.57.2-1.07.14-1.17-.06-.1-.22-.16-.47-.29Z"/></svg>`;
-const ICON_TG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.42 4.13a1.2 1.2 0 0 0-1.24-.17L2.88 10.95a1.15 1.15 0 0 0 .06 2.15l4.2 1.43 1.6 4.92a1 1 0 0 0 1.65.41l2.44-2.32 4.55 3.36a1.22 1.22 0 0 0 1.92-.72l2.63-14.6a1.2 1.2 0 0 0-.51-1.45Zm-3.68 3.63-7.72 6.95-.42 3.07-1.12-3.45 9.26-6.57Z"/></svg>`;
 
 function syncFilterPill(selectEl, defaultVal) {
   if (!selectEl) return;
@@ -61,17 +85,6 @@ function renderSourceBadges(job, src, expired) {
     (job.category ? `<span class="badge badge-cat">${escapeHtml(job.category)}</span>` : "");
 }
 
-function createChannelBar() {
-  const bar = document.createElement("div");
-  bar.className = "channel-cta-bar";
-  bar.setAttribute("aria-label", "Kanal pembaruan lowongan");
-  bar.innerHTML = `
-    <a class="channel-pill wa" href="${escapeHtml(WA_CHANNEL_URL)}" target="_blank" rel="noopener noreferrer">${ICON_WA}<span>Saluran WhatsApp</span></a>
-    <a class="channel-pill tg" href="${escapeHtml(TG_CHANNEL_URL)}" target="_blank" rel="noopener noreferrer">${ICON_TG}<span>Channel Telegram</span></a>
-  `;
-  return bar;
-}
-
 function setBottomNavActive(targetHref) {
   document.querySelectorAll(".mobile-bottom-nav a, .desktop-nav a").forEach((a) => {
     const href = (a.getAttribute("href") || "").replace(/\/index\.html$/, "/");
@@ -87,6 +100,8 @@ let selectedCategory = "Semua Kategori";
 let selectedSort = "newest";
 let searchTerm = "";
 let viewTab = "active"; // "active" | "expired"
+const JOBS_PER_PAGE = 12;
+let currentJobPage = 1;
 let pendingJobRef = readRequestedJob();
 
 // Populate filter dropdowns
@@ -99,6 +114,7 @@ function initFilters() {
     syncFilterPill(loc, "Semua Wilayah");
     loc.addEventListener("change", () => {
       selectedLocation = loc.value;
+      currentJobPage = 1;
       syncFilterPill(loc, "Semua Wilayah");
       renderJobs();
     });
@@ -109,6 +125,7 @@ function initFilters() {
     syncFilterPill(cat, "Semua Kategori");
     cat.addEventListener("change", () => {
       selectedCategory = cat.value;
+      currentJobPage = 1;
       syncFilterPill(cat, "Semua Kategori");
       renderJobs();
     });
@@ -118,6 +135,7 @@ function initFilters() {
     syncFilterPill(sort, "newest");
     sort.addEventListener("change", () => {
       selectedSort = sort.value;
+      currentJobPage = 1;
       syncFilterPill(sort, "newest");
       renderJobs();
     });
@@ -128,6 +146,7 @@ function initFilters() {
   if (input) {
     input.addEventListener("input", () => {
       searchTerm = input.value.trim();
+      currentJobPage = 1;
       if (clearBtn) clearBtn.classList.toggle("hide", !searchTerm);
       renderJobs();
     });
@@ -136,6 +155,7 @@ function initFilters() {
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
       searchTerm = (input?.value || "").trim();
+      currentJobPage = 1;
       renderJobs();
       $("jobsSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -145,6 +165,7 @@ function initFilters() {
     clearBtn.addEventListener("click", () => {
       input.value = "";
       searchTerm = "";
+      currentJobPage = 1;
       clearBtn.classList.add("hide");
       renderJobs();
       input.focus();
@@ -157,6 +178,7 @@ function initFilters() {
 
 function setTab(tab) {
   viewTab = tab;
+  currentJobPage = 1;
   $("tabActive")?.classList.toggle("active", tab === "active");
   $("tabActive")?.setAttribute("aria-selected", String(tab === "active"));
   $("tabExpired")?.classList.toggle("active", tab === "expired");
@@ -167,6 +189,47 @@ function setTab(tab) {
 function bestJobHref(job) {
   if (STATIC_SLUGS.has(String(job.id))) return staticJobPath(job);
   return dynamicJobPath(job);
+}
+
+function renderJobPagination(totalItems) {
+  const list = $("jobList");
+  if (!list) return;
+  let nav = $("jobPagination");
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.id = "jobPagination";
+    nav.className = "job-pagination";
+    nav.setAttribute("aria-label", "Navigasi halaman lowongan");
+    list.insertAdjacentElement("afterend", nav);
+  }
+  const totalPages = Math.ceil(totalItems / JOBS_PER_PAGE);
+  if (totalPages <= 1) {
+    nav.innerHTML = "";
+    nav.classList.add("hide");
+    return;
+  }
+  nav.classList.remove("hide");
+  const start = (currentJobPage - 1) * JOBS_PER_PAGE + 1;
+  const end = Math.min(currentJobPage * JOBS_PER_PAGE, totalItems);
+  const pages = new Set([1, totalPages, currentJobPage - 1, currentJobPage, currentJobPage + 1]);
+  const visible = [...pages].filter((n) => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+  let pageButtons = "";
+  let previous = 0;
+  visible.forEach((page) => {
+    if (previous && page - previous > 1) pageButtons += '<span class="pagination-ellipsis" aria-hidden="true">…</span>';
+    pageButtons += `<button type="button" class="pagination-page${page === currentJobPage ? " is-current" : ""}" data-page="${page}"${page === currentJobPage ? ' aria-current="page"' : ""} aria-label="Halaman ${page}">${page}</button>`;
+    previous = page;
+  });
+  nav.innerHTML = `<span class="pagination-info">Menampilkan ${start}–${end} dari ${totalItems} lowongan</span><div class="pagination-controls"><button type="button" class="pagination-arrow" data-page="${currentJobPage - 1}"${currentJobPage === 1 ? " disabled" : ""} aria-label="Halaman sebelumnya">‹</button>${pageButtons}<button type="button" class="pagination-arrow" data-page="${currentJobPage + 1}"${currentJobPage === totalPages ? " disabled" : ""} aria-label="Halaman berikutnya">›</button></div>`;
+  nav.querySelectorAll("button[data-page]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextPage = Number(button.dataset.page);
+      if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > totalPages || nextPage === currentJobPage) return;
+      currentJobPage = nextPage;
+      renderJobs();
+      $("jobsSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
 }
 
 function renderJobs() {
@@ -216,6 +279,7 @@ function renderJobs() {
   list.setAttribute("aria-busy", "false");
 
   if (!filtered.length) {
+    renderJobPagination(0);
     list.innerHTML = `<div class="empty-state">
       <strong>${viewTab === "expired" ? "Tidak ada arsip lowongan kedaluwarsa." : "Belum ada lowongan aktif yang cocok."}</strong>
       <p style="margin:6px 0 0;font-size:14px;">Coba ubah kata kunci pencarian, wilayah, atau kategori pekerjaan.</p>
@@ -223,9 +287,13 @@ function renderJobs() {
     return;
   }
 
+  const totalPages = Math.ceil(filtered.length / JOBS_PER_PAGE);
+  currentJobPage = Math.min(Math.max(1, currentJobPage), totalPages);
+  const pageJobs = filtered.slice((currentJobPage - 1) * JOBS_PER_PAGE, currentJobPage * JOBS_PER_PAGE);
+  renderJobPagination(filtered.length);
+
   const frag = document.createDocumentFragment();
-  const channelInsertIdx = filtered.length >= 2 ? 1 : 0;
-  filtered.forEach((job, idx) => {
+  pageJobs.forEach((job, idx) => {
     const expired = isExpired(job);
     const src = classifySource(job);
     const href = bestJobHref(job);
@@ -236,7 +304,7 @@ function renderJobs() {
     article.className = "job-card" + (expired ? " is-expired" : "");
     article.innerHTML = `
       <div class="job-card-main">
-        <img class="job-logo" src="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}"
+        <img class="job-logo" src="${escapeHtml(logo)}" data-original="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}" style="visibility:hidden"
           alt="Logo ${escapeHtml(job.company || "Perusahaan")}" width="82" height="82" loading="${idx < 2 ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer">
         <div class="job-card-body">
           <div class="job-card-top">
@@ -244,13 +312,13 @@ function renderJobs() {
           </div>
           <h3 class="job-card-title"><a href="${escapeHtml(href)}">${escapeHtml(job.title || "Lowongan Kerja")}</a></h3>
           <div class="job-company-name">${ICON_BUILDING}<span>${escapeHtml(job.company || "Perusahaan")}</span></div>
-          <div class="job-meta">
-            <span>${ICON_PIN}${escapeHtml(job.location || "Jawa Barat")}</span>
-            <span>${ICON_CAL}Tayang ${escapeHtml(dateLabel(job.createdAt?.slice(0, 10)))}</span>
-            ${job.deadline ? `<span>${ICON_CAL}Batas ${escapeHtml(dateLabel(job.deadline))}</span>` : ""}
-            <span>${ICON_EYE}${getViewCount(job).toLocaleString("id-ID")} dilihat</span>
-          </div>
         </div>
+      </div>
+      <div class="job-meta">
+        <span>${ICON_PIN}${escapeHtml(job.location || "Jawa Barat")}</span>
+        <span>${ICON_CAL}Tayang ${escapeHtml(dateLabel(job.createdAt?.slice(0, 10)))}</span>
+        ${job.deadline ? `<span>${ICON_CAL}Batas ${escapeHtml(dateLabel(job.deadline))}</span>` : ""}
+        <span>${ICON_EYE}${getViewCount(job).toLocaleString("id-ID")} dilihat</span>
       </div>
       <div class="job-card-foot">
         ${jobType ? `<span class="job-type-label">${escapeHtml(jobType)}</span>` : ""}
@@ -266,9 +334,6 @@ function renderJobs() {
       });
     }
     frag.appendChild(article);
-    if (idx === channelInsertIdx) {
-      frag.appendChild(createChannelBar());
-    }
   });
   list.innerHTML = "";
   list.appendChild(frag);
@@ -434,7 +499,7 @@ function openDetail(idOrSlug, pushHistory = false) {
   detailEl.innerHTML = `
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="/" id="backToHome">Beranda</a> <span>/</span>
-      <a href="/lowongan/">Lowongan Kerja</a> <span>/</span>
+      <a href="/#jobsSection">Lowongan Kerja</a> <span>/</span>
       <span>${escapeHtml(plainText(job.company || "Detail"))}</span>
     </nav>
     ${expired ? `<div class="alert alert-danger" role="alert">
@@ -443,7 +508,7 @@ function openDetail(idOrSlug, pushHistory = false) {
     <div class="detail-layout">
       <article class="detail-card">
         <div class="detail-banner">
-          <img class="detail-logo" src="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}"
+          <img class="detail-logo" src="${escapeHtml(logo)}" data-original="${escapeHtml(logo)}" data-fallback="${escapeHtml(fallback)}" style="visibility:hidden"
             alt="Logo ${escapeHtml(job.company || "Perusahaan")}" width="76" height="76" referrerpolicy="no-referrer">
           <div class="detail-banner-info">
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -494,7 +559,7 @@ function openDetail(idOrSlug, pushHistory = false) {
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;">
-            <a class="btn btn-green btn-sm" id="waShareBtn" href="#" target="_blank" rel="noopener noreferrer">Bagikan ke WhatsApp</a>
+            <button class="btn btn-share btn-sm" id="waShareBtn" type="button" aria-label="Bagikan lowongan"><svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="6" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="19" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.7 10.6 15.3 6.4M8.7 13.4l6.6 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Bagikan</button>
             <button type="button" class="btn btn-outline btn-sm" id="copyLinkBtn">Salin Tautan</button>
             <button type="button" class="btn btn-ghost btn-sm" id="makePosterBtn">Buat Poster</button>
             <button type="button" class="btn btn-outline btn-sm hide" id="downloadPosterBtn">Unduh Poster</button>
@@ -510,7 +575,7 @@ function openDetail(idOrSlug, pushHistory = false) {
           <p style="font-size:13.5px;color:var(--muted);margin:0 0 12px;">Ikuti pembaruan info lowongan Jawa Barat. Kanal ini bukan pengganti kontak resmi perusahaan.</p>
           <div style="display:flex;flex-direction:column;gap:8px;">
             <a class="btn btn-green btn-block btn-sm" href="${WA_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">Saluran WhatsApp</a>
-            <a class="btn btn-telegram btn-block btn-sm" href="${TG_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">Channel Telegram</a>
+            <a class="btn btn-telegram btn-block btn-sm" href="${TG_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">Grup Telegram</a>
           </div>
         </div>
         <div class="sidebar-card">
@@ -531,9 +596,41 @@ function openDetail(idOrSlug, pushHistory = false) {
   $("backToHome")?.addEventListener("click", (e) => { e.preventDefault(); showHome(); });
   $("reportJobBtn")?.addEventListener("click", () => openReportModal(db, job, pageUrl));
 
-  const waText = `Lowongan Kerja ${plainText(job.company)} (${plainText(job.location)})\n${plainText(job.title)}\n\nInfo lengkap & sumber:\n${pageUrl}\n\nSaluran WA LokerJabar: ${WA_CHANNEL_URL}`;
+  const shareCompany = plainText(job.company || "Perusahaan");
+  const shareLocation = plainText(job.location || "Jawa Barat");
+  const sharePositions = positions.length ? positions : [plainText(job.title || "Lowongan Kerja")];
+  const shareIntro = plainText(job.summary || `${shareCompany} saat ini membuka kesempatan kerja untuk posisi ${sharePositions.join(", ")} dengan area penempatan di wilayah ${shareLocation}, Jawa Barat.`);
+  const shareYear = new Date().getFullYear();
+  const waText = `Lowongan Kerja ${shareCompany} ${shareLocation} Terbaru ${shareYear}
+
+${shareIntro}
+
+Dibutuhkan Untuk Posisi :
+
+${sharePositions.map((position, index) => `${index + 1}. ${plainText(position)}`).join("\\n")}
+
+Info selengkapnya Klik tautan dibawah ini.
+
+${pageUrl}
+
+━━━━━━━━━━━━━━━━━━
+
+Gabung ke Channel WhatsApp :
+
+📌 Channel WhatsApp LokerJabar :
+${WA_CHANNEL_URL}
+
+Grup diskusi Telegram :
+${TG_CHANNEL_URL}`;
   const waBtn = $("waShareBtn");
-  if (waBtn) waBtn.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+  if (waBtn) {
+    waBtn.addEventListener("click", async () => {
+      const shareData = { title: `Lowongan Kerja ${shareCompany}`, text: waText, url: pageUrl };
+      if (navigator.share) {
+        try { await navigator.share(shareData); } catch (error) { if (error?.name !== "AbortError") showShareFallback(shareData); }
+      } else { showShareFallback(shareData); }
+    });
+  }
 
   $("copyLinkBtn")?.addEventListener("click", async () => {
     try {
@@ -572,7 +669,7 @@ function openDetail(idOrSlug, pushHistory = false) {
   setCanonical(pageUrl);
   setRobots(expired ? "noindex,follow" : "index,follow,max-image-preview:large");
   setJobPostingSchema(job, pageUrl, expired);
-  setBottomNavActive("/lowongan/");
+  setBottomNavActive("/#jobsSection");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 

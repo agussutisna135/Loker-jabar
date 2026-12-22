@@ -32,6 +32,7 @@ export const CATEGORIES = [
   "Teknologi",
   "BUMN",
   "Fresh Graduate",
+  "Sales",
   "Lainnya"
 ];
 
@@ -251,7 +252,7 @@ export function slugify(value) {
 
 export function staticJobPath(job) {
   const safeId = String(job.id || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
-  return `/lowongan/${slugify(job.title)}-${safeId}.html`;
+  return `/${slugify(job.title)}-${safeId}.html`;
 }
 
 export function dynamicJobPath(job) {
@@ -298,11 +299,28 @@ export function companyLogoSrc(job) {
 }
 
 export function attachLogoFallbacks(root = document) {
-  root.querySelectorAll("img[data-fallback]").forEach((img) => {
-    img.addEventListener("error", () => {
-      const fb = img.dataset.fallback;
-      if (fb && img.src !== fb) img.src = fb;
+  root.querySelectorAll("img[data-fallback], img[data-original]").forEach((img) => {
+    if (img.dataset.logoLoadBound === "1") return;
+    img.dataset.logoLoadBound = "1";
+
+    const original = img.dataset.original || img.getAttribute("src") || "";
+    if (!original) return;
+
+    // Tidak menampilkan placeholder maupun ikon gambar rusak.
+    // Area logo tetap disediakan oleh width/height, lalu logo asli
+    // dimunculkan hanya setelah browser selesai memuatnya.
+    img.style.visibility = "hidden";
+    img.addEventListener("load", () => {
+      img.style.visibility = "visible";
     }, { once: true });
+    img.addEventListener("error", () => {
+      img.style.visibility = "hidden";
+    }, { once: true });
+
+    if (img.getAttribute("src") !== original) img.src = original;
+    if (img.complete && img.naturalWidth > 0) {
+      img.style.visibility = "visible";
+    }
   });
 }
 

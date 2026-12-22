@@ -531,33 +531,14 @@ function buildJobPage(job, otherActiveJobs) {
           "@type": "PostalAddress",
           addressLocality: plainText(job.location || "Jawa Barat"),
           addressRegion: "Jawa Barat",
-          addressCountry: "ID",
-          ...(plainText(job.streetAddress || job.address) ? { streetAddress: plainText(job.streetAddress || job.address) } : {}),
-          ...(String(job.postalCode || "").trim() ? { postalCode: String(job.postalCode).trim() } : {})
+          addressCountry: "ID"
         }
       },
       identifier: { "@type": "PropertyValue", name: plainText(job.company), value: String(job.id) },
       url: fullUrl
     };
-    // Hanya masukkan tanggal penutupan jika memang diberikan oleh pengelola lowongan.
     const vt = toIsoDate(job.deadline);
     if (vt) posting.validThrough = `${vt}T23:59:59+07:00`;
-
-    // Konversi nominal gaji yang benar-benar diisi admin; jangan membuat nilai gaji sendiri.
-    const salaryText = plainText(job.salary || "");
-    const salaryNumbers = salaryText.match(/\d[\d.,]*/g) || [];
-    const toSalaryNumber = (value) => {
-      const digits = String(value).replace(/[^0-9]/g, "");
-      return digits ? Number(digits) : 0;
-    };
-    const salaryValues = salaryNumbers.map(toSalaryNumber).filter((value) => Number.isFinite(value) && value > 0);
-    if (salaryValues.length) {
-      const salaryValue = salaryValues.length > 1
-        ? { minValue: Math.min(...salaryValues), maxValue: Math.max(...salaryValues), unitText: /\b(bulan|bulanan|month)\b|\/bulan/i.test(salaryText) ? "MONTH" : /\b(hari|harian|day)\b|\/hari/i.test(salaryText) ? "DAY" : "" }
-        : { value: salaryValues[0], unitText: /\b(bulan|bulanan|month)\b|\/bulan/i.test(salaryText) ? "MONTH" : /\b(hari|harian|day)\b|\/hari/i.test(salaryText) ? "DAY" : "" };
-      if (!salaryValue.unitText) delete salaryValue.unitText;
-      posting.baseSalary = { "@type": "MonetaryAmount", currency: "IDR", value: { "@type": "QuantitativeValue", ...salaryValue } };
-    }
     const typeMap = {
       "full time": "FULL_TIME", "part time": "PART_TIME", "kontrak": "CONTRACTOR",
       "internship": "INTERN", "freelance": "CONTRACTOR"
