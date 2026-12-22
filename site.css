@@ -409,19 +409,19 @@ h1, h2, h3, h4 {
   background-image:
     radial-gradient(ellipse 75% 70% at 96% 8%, rgba(30, 144, 255, 0.34) 0%, rgba(30, 144, 255, 0) 68%),
     linear-gradient(100deg, rgba(3, 39, 108, 0.94) 0%, rgba(4, 52, 136, 0.85) 45%, rgba(6, 86, 198, 0.34) 84%, rgba(3, 62, 158, 0.44) 100%),
-    url("/assets/images/hero-gedung-sate.jpg");
+    url("/hero-gedung-sate.jpg");
   background-size: auto, auto, 138% auto;
   background-position: center, center, 0% 10%;
   background-repeat: no-repeat;
 }
-@supports (background-image: image-set(url("/assets/images/hero-gedung-sate.webp") type("image/webp"))) {
+@supports (background-image: image-set(url("/hero-gedung-sate.webp") type("image/webp"))) {
   .hero::before {
     background-image:
       radial-gradient(ellipse 75% 70% at 96% 8%, rgba(30, 144, 255, 0.34) 0%, rgba(30, 144, 255, 0) 68%),
       linear-gradient(100deg, rgba(3, 39, 108, 0.96) 0%, rgba(4, 52, 136, 0.88) 46%, rgba(6, 86, 198, 0.32) 86%, rgba(3, 62, 158, 0.44) 100%),
       image-set(
-        url("/assets/images/hero-gedung-sate.webp") type("image/webp"),
-        url("/assets/images/hero-gedung-sate.jpg") type("image/jpeg")
+        url("/hero-gedung-sate.webp") type("image/webp"),
+        url("/hero-gedung-sate.jpg") type("image/jpeg")
       );
   }
 }
