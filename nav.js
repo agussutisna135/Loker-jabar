@@ -42,7 +42,7 @@
 
   function matchesNav(href) {
     if (href === "/") return rawPath === "/" && !isDynamicJob;
-    if (href === "/#jobsSection") return rawPath === "/" && (location.hash === "#jobsSection" || isDynamicJob);
+    if (href === "/lowongan/") return rawPath.startsWith("/lowongan/") || isDynamicJob;
     if (href === "/artikel.html") return rawPath === "/artikel.html" || isArticleDetail;
     if (href === "/tentang-kami.html") return rawPath === "/tentang-kami.html" || rawPath === "/pedoman-editorial.html";
     return href === rawPath;

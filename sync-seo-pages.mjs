@@ -30,7 +30,7 @@ const ADSENSE_CLIENT = "ca-pub-5085166699645045";
 const WA_URL = "https://whatsapp.com/channel/0029VbEhLf8GU3BIgApP8D3d";
 const TG_URL = "https://t.me/lokersukabumijabar";
 const CONTACT_EMAIL = "lokerjabar1@gmail.com";
-const ASSET_VER = "20261217c";
+const ASSET_VER = "20261217b";
 const OG_IMAGE = `${SITE_ORIGIN}/assets/images/og-cover.jpg`;
 
 const ICON_CHECK = `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.7-9.3a.75.75 0 0 0-1.06-1.06L9.1 11.18 7.36 9.44A.75.75 0 0 0 6.3 10.5l2.27 2.27a.75.75 0 0 0 1.06 0l4.07-4.07Z" clip-rule="evenodd"/></svg>`;
@@ -99,6 +99,22 @@ function toIsoDate(v) {
   const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw + "T00:00:00+07:00" : raw);
   return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 }
+function parseSalaryForSchema(raw) {
+  // Emit structured salary only when the admin has entered a real numeric amount.
+  const text = String(raw ?? "").trim();
+  if (!text || /negosiasi|kompetitif|dirahasiakan|tidak dicantumkan|sesuai kebijakan/i.test(text)) return null;
+  const numbers = [...text.matchAll(/\d[\d.,]*/g)].map((m) => Number(m[0].replace(/[.,]/g, ""))).filter((n) => Number.isFinite(n) && n > 0);
+  if (!numbers.length) return null;
+  const matchUnit = /\b(jam|hour|hari|day|minggu|week|bulan|month|tahun|year)\b/i.exec(text);
+  const unitMap = { jam: "HOUR", hour: "HOUR", hari: "DAY", day: "DAY", minggu: "WEEK", week: "WEEK", bulan: "MONTH", month: "MONTH", tahun: "YEAR", year: "YEAR" };
+  const unitText = matchUnit ? (unitMap[matchUnit[1].toLowerCase()] || "MONTH") : "MONTH";
+  const value = numbers.length > 1
+    ? { "@type": "QuantitativeValue", minValue: Math.min(...numbers), maxValue: Math.max(...numbers), unitText }
+    : { "@type": "QuantitativeValue", value: numbers[0], unitText };
+  const currency = /\bUSD\b|US\$|\$/.test(text) ? "USD" : "IDR";
+  return { "@type": "MonetaryAmount", currency, value };
+}
+
 function dateLabel(iso) {
   if (!iso) return "Tidak tercantum";
   const clean = String(iso).trim().slice(0, 10);
@@ -292,7 +308,7 @@ ${ads}${lds ? lds + "\n" : ""}</head>
       </nav>
       <div class="header-actions">
         <a class="btn-channel-wa" href="${WA_URL}" target="_blank" rel="noopener noreferrer">${ICON_WA}<span>Saluran WA</span></a>
-        <a class="btn-channel-tg" href="${TG_URL}" target="_blank" rel="noopener noreferrer">${ICON_TG}<span>Grup Telegram</span></a>
+        <a class="btn-channel-tg" href="${TG_URL}" target="_blank" rel="noopener noreferrer">${ICON_TG}<span>Telegram</span></a>
         <button type="button" class="menu-toggle" id="menuToggle" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobileDrawer">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
             <line x1="3" y1="6.5" x2="21" y2="6.5"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17.5" x2="21" y2="17.5"></line>
@@ -321,7 +337,7 @@ ${ads}${lds ? lds + "\n" : ""}</head>
       </nav>
       <div class="drawer-channels">
         <a class="wa" href="${WA_URL}" target="_blank" rel="noopener noreferrer">${ICON_WA}<span>Saluran WhatsApp</span></a>
-        <a class="tg" href="${TG_URL}" target="_blank" rel="noopener noreferrer">${ICON_TG}<span>Grup Telegram</span></a>
+        <a class="tg" href="${TG_URL}" target="_blank" rel="noopener noreferrer">${ICON_TG}<span>Channel Telegram</span></a>
       </div>
     </div>
   </div>
@@ -358,8 +374,8 @@ ${bodyHtml}
           <ul>
             <li><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></li>
             <li><a href="${WA_URL}" target="_blank" rel="noopener noreferrer">Saluran WhatsApp</a></li>
-            <li><a href="${TG_URL}" target="_blank" rel="noopener noreferrer">Grup Telegram</a></li>
-            <li style="color:#9fb3cc;">Sukabumi, Jawa Barat</li>
+            <li><a href="${TG_URL}" target="_blank" rel="noopener noreferrer">Channel Telegram</a></li>
+            <li style="color:#94a3b8;">Sukabumi, Jawa Barat</li>
           </ul>
         </div>
       </div>
@@ -369,36 +385,28 @@ ${bodyHtml}
       </div>
     </div>
   </footer>
-  <div class="mobile-bottom-dock">
-    <div class="mobile-channel-dock" aria-label="Kanal pembaruan lowongan">
-      <div class="mobile-channel-inner">
-        <a class="channel-pill wa" href="${WA_URL}" target="_blank" rel="noopener noreferrer">${ICON_WA}<span>Saluran WhatsApp</span></a>
-        <a class="channel-pill tg" href="${TG_URL}" target="_blank" rel="noopener noreferrer">${ICON_TG}<span>Grup Telegram</span></a>
-      </div>
-    </div>
-    <nav class="mobile-bottom-nav" aria-label="Navigasi bawah">
-      <a href="/">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.3 3.26a1.1 1.1 0 0 1 1.4 0l7.6 6.34a1 1 0 0 1 .36.77V19a2 2 0 0 1-2 2h-4.2a1 1 0 0 1-1-1v-4.6a.9.9 0 0 0-.9-.9h-1.12a.9.9 0 0 0-.9.9V20a1 1 0 0 1-1 1H5.34a2 2 0 0 1-2-2v-8.63a1 1 0 0 1 .36-.77l7.6-6.34Z"/></svg>
-        <span>Beranda</span>
-      </a>
-      <a href="/lowongan/" aria-current="page">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 4A2.5 2.5 0 0 0 7 6.5V8H4.8A2.3 2.3 0 0 0 2.5 10.3v7.9a2.3 2.3 0 0 0 2.3 2.3h14.4a2.3 2.3 0 0 0 2.3-2.3v-7.9A2.3 2.3 0 0 0 19.2 8H17V6.5A2.5 2.5 0 0 0 14.5 4h-5Zm0 2h5a.5.5 0 0 1 .5.5V8H9V6.5a.5.5 0 0 1 .5-.5Zm1.75 6.5h1.5a.75.75 0 0 1 0 1.5h-1.5a.75.75 0 0 1 0-1.5Z"/></svg>
-        <span>Lowongan</span>
-      </a>
-      <a href="/artikel.html">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.2 4.5A2.2 2.2 0 0 0 2 6.7v10.6a2.2 2.2 0 0 0 2.2 2.2h4.9c1.03 0 1.98.35 2.55.9.2.19.5.19.7 0 .57-.55 1.52-.9 2.55-.9h4.9a2.2 2.2 0 0 0 2.2-2.2V6.7a2.2 2.2 0 0 0-2.2-2.2h-4.7c-1.26 0-2.37.55-3.1 1.43a4.06 4.06 0 0 0-3.1-1.43H4.2Zm6.9 3.9v9.15a5.5 5.5 0 0 0-2-.35H4.2V6.7h4.7c1.1 0 2.02.74 2.2 1.7Zm1.8 9.15V8.4c.18-.96 1.1-1.7 2.2-1.7h4.7v10.5h-4.9c-.7 0-1.39.12-2 .35Z"/></svg>
-        <span>Panduan</span>
-      </a>
-      <a href="/tentang-kami.html">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 4.6a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Zm1.4 9.9h-2.8a.9.9 0 0 1 0-1.8h.5v-2.7h-.4a.9.9 0 0 1 0-1.8h1.3a.9.9 0 0 1 .9.9v3.6h.5a.9.9 0 0 1 0 1.8Z"/></svg>
-        <span>Tentang</span>
-      </a>
-      <a href="/kontak.html">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 5.5A2.5 2.5 0 0 0 2 8v8a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 16V8a2.5 2.5 0 0 0-2.5-2.5h-15Zm.2 2.2a.8.8 0 0 1 1.07-.12L12 12.16l6.23-4.58a.8.8 0 1 1 .95 1.29l-6.7 4.92a.8.8 0 0 1-.96 0l-6.7-4.92a.8.8 0 0 1-.12-1.17Z"/></svg>
-        <span>Kontak</span>
-      </a>
-    </nav>
-  </div>
+  <nav class="mobile-bottom-nav" aria-label="Navigasi bawah">
+    <a href="/">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.3 3.26a1.1 1.1 0 0 1 1.4 0l7.6 6.34a1 1 0 0 1 .36.77V19a2 2 0 0 1-2 2h-4.2a1 1 0 0 1-1-1v-4.6a.9.9 0 0 0-.9-.9h-1.12a.9.9 0 0 0-.9.9V20a1 1 0 0 1-1 1H5.34a2 2 0 0 1-2-2v-8.63a1 1 0 0 1 .36-.77l7.6-6.34Z"/></svg>
+      <span>Beranda</span>
+    </a>
+    <a href="/lowongan/" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.5 4A2.5 2.5 0 0 0 7 6.5V8H4.8A2.3 2.3 0 0 0 2.5 10.3v7.9a2.3 2.3 0 0 0 2.3 2.3h14.4a2.3 2.3 0 0 0 2.3-2.3v-7.9A2.3 2.3 0 0 0 19.2 8H17V6.5A2.5 2.5 0 0 0 14.5 4h-5Zm0 2h5a.5.5 0 0 1 .5.5V8H9V6.5a.5.5 0 0 1 .5-.5Zm1.75 6.5h1.5a.75.75 0 0 1 0 1.5h-1.5a.75.75 0 0 1 0-1.5Z"/></svg>
+      <span>Lowongan</span>
+    </a>
+    <a href="/artikel.html">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.2 4.5A2.2 2.2 0 0 0 2 6.7v10.6a2.2 2.2 0 0 0 2.2 2.2h4.9c1.03 0 1.98.35 2.55.9.2.19.5.19.7 0 .57-.55 1.52-.9 2.55-.9h4.9a2.2 2.2 0 0 0 2.2-2.2V6.7a2.2 2.2 0 0 0-2.2-2.2h-4.7c-1.26 0-2.37.55-3.1 1.43a4.06 4.06 0 0 0-3.1-1.43H4.2Zm6.9 3.9v9.15a5.5 5.5 0 0 0-2-.35H4.2V6.7h4.7c1.1 0 2.02.74 2.2 1.7Zm1.8 9.15V8.4c.18-.96 1.1-1.7 2.2-1.7h4.7v10.5h-4.9c-.7 0-1.39.12-2 .35Z"/></svg>
+      <span>Panduan</span>
+    </a>
+    <a href="/tentang-kami.html">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 4.6a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Zm1.4 9.9h-2.8a.9.9 0 0 1 0-1.8h.5v-2.7h-.4a.9.9 0 0 1 0-1.8h1.3a.9.9 0 0 1 .9.9v3.6h.5a.9.9 0 0 1 0 1.8Z"/></svg>
+      <span>Tentang</span>
+    </a>
+    <a href="/kontak.html">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 5.5A2.5 2.5 0 0 0 2 8v8a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 16V8a2.5 2.5 0 0 0-2.5-2.5h-15Zm.2 2.2a.8.8 0 0 1 1.07-.12L12 12.16l6.23-4.58a.8.8 0 1 1 .95 1.29l-6.7 4.92a.8.8 0 0 1-.96 0l-6.7-4.92a.8.8 0 0 1-.12-1.17Z"/></svg>
+      <span>Kontak</span>
+    </a>
+  </nav>
   <script src="/assets/js/nav.js?v=${ASSET_VER}" defer></script>
 ${extraScripts ? extraScripts + "\n" : ""}</body>
 </html>
@@ -440,6 +448,13 @@ function renderSourceBadges(job, src, exp) {
     (job.category ? `<span class="badge badge-cat">${escapeHtml(job.category)}</span>` : "");
 }
 
+function renderChannelBarHtml() {
+  return `          <div class="channel-cta-bar" aria-label="Kanal pembaruan lowongan">
+            <a class="channel-pill wa" href="${escapeHtml(WA_URL)}" target="_blank" rel="noopener noreferrer">${ICON_WA}<span>Saluran WhatsApp</span></a>
+            <a class="channel-pill tg" href="${escapeHtml(TG_URL)}" target="_blank" rel="noopener noreferrer">${ICON_TG}<span>Channel Telegram</span></a>
+          </div>`;
+}
+
 function renderCardHtml(job, idx = 99) {
   const exp = isExpired(job);
   const src = classifySource(job);
@@ -457,13 +472,13 @@ function renderCardHtml(job, idx = 99) {
                 </div>
                 <h3 class="job-card-title"><a href="${escapeHtml(href)}">${escapeHtml(job.title || "Lowongan Kerja")}</a></h3>
                 <div class="job-company-name">${ICON_BUILDING}<span>${escapeHtml(job.company || "Perusahaan")}</span></div>
+                <div class="job-meta">
+                  <span>${ICON_PIN}${escapeHtml(job.location || "Jawa Barat")}</span>
+                  <span>${ICON_CAL}Tayang ${escapeHtml(dateLabel(job.createdAt?.slice(0, 10)))}</span>
+                  ${job.deadline ? `<span>${ICON_CAL}Batas ${escapeHtml(dateLabel(job.deadline))}</span>` : ""}
+                  <span>${ICON_EYE}${views.toLocaleString("id-ID")} dilihat</span>
+                </div>
               </div>
-            </div>
-            <div class="job-meta">
-              <span>${ICON_PIN}${escapeHtml(job.location || "Jawa Barat")}</span>
-              <span>${ICON_CAL}Tayang ${escapeHtml(dateLabel(job.createdAt?.slice(0, 10)))}</span>
-              ${job.deadline ? `<span>${ICON_CAL}Batas ${escapeHtml(dateLabel(job.deadline))}</span>` : ""}
-              <span>${ICON_EYE}${views.toLocaleString("id-ID")} dilihat</span>
             </div>
             <div class="job-card-foot">
               ${jobType ? `<span class="job-type-label">${escapeHtml(jobType)}</span>` : ""}
@@ -531,7 +546,9 @@ function buildJobPage(job, otherActiveJobs) {
           "@type": "PostalAddress",
           addressLocality: plainText(job.location || "Jawa Barat"),
           addressRegion: "Jawa Barat",
-          addressCountry: "ID"
+          addressCountry: "ID",
+          ...(plainText(job.streetAddress || job.addressStreet || "") ? { streetAddress: plainText(job.streetAddress || job.addressStreet) } : {}),
+          ...(String(job.postalCode || "").trim() ? { postalCode: String(job.postalCode).trim() } : {})
         }
       },
       identifier: { "@type": "PropertyValue", name: plainText(job.company), value: String(job.id) },
@@ -539,6 +556,8 @@ function buildJobPage(job, otherActiveJobs) {
     };
     const vt = toIsoDate(job.deadline);
     if (vt) posting.validThrough = `${vt}T23:59:59+07:00`;
+    const baseSalary = parseSalaryForSchema(job.salary);
+    if (baseSalary) posting.baseSalary = baseSalary;
     const typeMap = {
       "full time": "FULL_TIME", "part time": "PART_TIME", "kontrak": "CONTRACTOR",
       "internship": "INTERN", "freelance": "CONTRACTOR"
@@ -624,7 +643,7 @@ function buildJobPage(job, otherActiveJobs) {
             </div>
 
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;">
-              <button class="btn btn-share btn-sm" id="waShareBtn" type="button" aria-label="Bagikan lowongan"><svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="6" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="19" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.7 10.6 15.3 6.4M8.7 13.4l6.6 4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Bagikan</button>
+              <a class="btn btn-green btn-sm" id="waShareBtn" href="#" target="_blank" rel="noopener noreferrer">Bagikan ke WhatsApp</a>
               <button type="button" class="btn btn-outline btn-sm" id="copyLinkBtn">Salin Tautan</button>
               <button type="button" class="btn btn-ghost btn-sm" id="makePosterBtn">Buat Poster</button>
               <button type="button" class="btn btn-outline btn-sm hide" id="downloadPosterBtn">Unduh Poster</button>
@@ -755,8 +774,9 @@ async function main() {
   if (fs.existsSync(indexPath)) {
     let idx = fs.readFileSync(indexPath, "utf8");
     const initialJobs = activeJobs.slice(0, 20);
+    const channelInsertIdx = initialJobs.length >= 2 ? 1 : 0;
     const cardsMarkup = initialJobs.length
-      ? initialJobs.map((j, i) => renderCardHtml(j, i)).join("\n")
+      ? initialJobs.map((j, i) => renderCardHtml(j, i) + (i === channelInsertIdx ? "\n" + renderChannelBarHtml() : "")).join("\n")
       : `          <div class="empty-state">Belum ada lowongan aktif saat ini.</div>`;
     idx = idx.replace(
       /<!-- STATIC_JOBS_START -->[\s\S]*?<!-- STATIC_JOBS_END -->/,
