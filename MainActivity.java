@@ -12,6 +12,13 @@ import android.webkit.WebViewClient;
 import android.webkit.WebResourceError;
 import android.net.Uri;
 import android.content.Intent;
+import android.webkit.JavascriptInterface;
+import android.provider.MediaStore;
+import android.content.ContentValues;
+import android.os.Environment;
+import java.io.OutputStream;
+import android.util.Base64;
+import android.os.Build;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -58,6 +65,8 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUserAgentString(settings.getUserAgentString() + " LokerJabarAndroid/1.0.0");
+
+        webView.addJavascriptInterface(new LokerJabarBridge(), "LokerJabarNative");
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView view, int newProgress) {
@@ -106,6 +115,50 @@ public class MainActivity extends Activity {
             startActivity(intent);
         } catch (Exception ignored) { }
         return true;
+    }
+
+
+    /** Native Android sharing and poster saving for WebView pages. */
+    private final class LokerJabarBridge {
+        @JavascriptInterface
+        public void shareText(String title, String message) {
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, title == null ? "Lowongan Kerja" : title);
+                send.putExtra(Intent.EXTRA_TEXT, message == null ? "" : message);
+                startActivity(Intent.createChooser(send, "Bagikan menggunakan"));
+            });
+        }
+
+        @JavascriptInterface
+        public boolean savePoster(String dataUrl, String filename) {
+            try {
+                if (Build.VERSION.SDK_INT < 29 || dataUrl == null || !dataUrl.startsWith("data:image/png;base64,")) return false;
+                String encoded = dataUrl.substring(dataUrl.indexOf(',') + 1);
+                byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME,
+                        filename == null || filename.trim().isEmpty() ? "poster-lokerjabar.png" : filename);
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/LokerJabar");
+                values.put(MediaStore.Images.Media.IS_PENDING, 1);
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return false;
+                try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("Tidak dapat membuka file tujuan");
+                    output.write(bytes);
+                    output.flush();
+                }
+                ContentValues complete = new ContentValues();
+                complete.put(MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(uri, complete, null, null);
+                return true;
+            } catch (Exception error) {
+                android.util.Log.e("LokerJabar", "Gagal menyimpan poster", error);
+                return false;
+            }
+        }
     }
 
     private void showError() {

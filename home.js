@@ -1,5 +1,12 @@
 
 function showShareFallback(data) {
+  // Prefer Android's native ACTION_SEND chooser inside the installed WebView app.
+  if (window.LokerJabarNative?.shareText) {
+    try {
+      window.LokerJabarNative.shareText(data.title || "Lowongan Kerja", `${data.text || ""}\n\n${data.url || location.href}`);
+      return;
+    } catch (error) { console.warn("Native share tidak tersedia:", error); }
+  }
   let layer = document.getElementById("shareFallback");
   if (!layer) {
     layer = document.createElement("div");
@@ -11,16 +18,22 @@ function showShareFallback(data) {
   }
   const text = `${data.title || "Lowongan Kerja"}\n\n${data.text || ""}`;
   const encoded = encodeURIComponent(text);
-  const url = encodeURIComponent(data.url || location.href);
+  const rawUrl = data.url || location.href;
+  const url = encodeURIComponent(rawUrl);
+  const title = encodeURIComponent(data.title || "Lowongan Kerja");
   layer.querySelector(".share-fallback-links").innerHTML = `
     <a target="_blank" rel="noopener" href="https://wa.me/?text=${encoded}">WhatsApp</a>
     <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${url}&text=${encoded}">Telegram</a>
     <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a>
-    <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${url}&text=${encodeURIComponent(data.title || "Lowongan Kerja")}">X</a>
+    <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${url}&text=${title}">X</a>
+    <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${url}">LinkedIn</a>
+    <a href="mailto:?subject=${title}&body=${encoded}%0A%0A${url}">Email</a>
+    <a target="_blank" rel="noopener" href="https://www.reddit.com/submit?url=${url}&title=${title}">Reddit</a>
+    <a target="_blank" rel="noopener" href="https://pinterest.com/pin/create/button/?url=${url}&description=${title}">Pinterest</a>
     <button type="button" class="share-copy">Salin tautan</button>`;
   layer.querySelector(".share-copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(data.url || location.href); layer.hidden = true; }
-    catch (_) { window.prompt("Salin tautan ini:", data.url || location.href); }
+    try { await navigator.clipboard.writeText(rawUrl); layer.hidden = true; }
+    catch (_) { window.prompt("Salin tautan ini:", rawUrl); }
   });
   layer.hidden = false;
 }
@@ -648,12 +661,28 @@ ${TG_CHANNEL_URL}`;
     $("posterPreview").classList.remove("hide");
     $("downloadPosterBtn").classList.remove("hide");
   });
-  $("downloadPosterBtn")?.addEventListener("click", () => {
+  $("downloadPosterBtn")?.addEventListener("click", async () => {
     if (!posterCanvas) return;
-    const a = document.createElement("a");
-    a.download = `poster-${slugify(job.company)}.png`;
-    a.href = posterCanvas.toDataURL("image/png");
-    a.click();
+    const filename = `poster-${slugify(job.company || job.title || "lokerjabar")}.png`;
+    try {
+      const dataUrl = posterCanvas.toDataURL("image/png");
+      if (window.LokerJabarNative?.savePoster && window.LokerJabarNative.savePoster(dataUrl, filename)) {
+        showToast("Poster disimpan ke folder Download/LokerJabar.");
+        return;
+      }
+      const blob = await new Promise(resolve => posterCanvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("PNG tidak dapat dibuat");
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl; a.download = filename; a.style.display = "none";
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      showToast("Unduhan poster dimulai. Periksa folder Download.");
+    } catch (error) {
+      console.error("Gagal mengunduh poster:", error);
+      try { window.open(posterCanvas.toDataURL("image/png"), "_blank", "noopener"); }
+      catch (_) { showToast("Poster gagal diunduh. Coba buka melalui Chrome."); }
+    }
   });
 
   if (pushHistory) {
