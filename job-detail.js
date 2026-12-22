@@ -3,7 +3,7 @@ function showShareFallback(data) {
   // Prefer Android's native ACTION_SEND chooser inside the installed WebView app.
   if (window.LokerJabarNative?.shareText) {
     try {
-      window.LokerJabarNative.shareText(data.title || "Lowongan Kerja", `${data.text || ""}\n\n${data.url || location.href}`);
+      window.LokerJabarNative.shareText(data.title || "Lowongan Kerja", data.text || "");
       return;
     } catch (error) { console.warn("Native share tidak tersedia:", error); }
   }
@@ -17,17 +17,20 @@ function showShareFallback(data) {
     layer.addEventListener("click", e => { if (e.target === layer) layer.hidden = true; });
   }
   const text = `${data.title || "Lowongan Kerja"}\n\n${data.text || ""}`;
-  const encoded = encodeURIComponent(text);
   const rawUrl = data.url || location.href;
+  // Teks sudah memuat tautan lowongan; hapus dari teks untuk kanal yang menambahkan URL terpisah.
+  const textWithoutJobUrl = (data.text || "").split(rawUrl).join("").trim();
+  const encoded = encodeURIComponent(text);
+  const encodedTextWithoutJobUrl = encodeURIComponent(textWithoutJobUrl);
   const url = encodeURIComponent(rawUrl);
   const title = encodeURIComponent(data.title || "Lowongan Kerja");
   layer.querySelector(".share-fallback-links").innerHTML = `
     <a target="_blank" rel="noopener" href="https://wa.me/?text=${encoded}">WhatsApp</a>
-    <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${url}&text=${encoded}">Telegram</a>
+    <a target="_blank" rel="noopener" href="https://t.me/share/url?url=${url}&text=${encodedTextWithoutJobUrl}">Telegram</a>
     <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a>
     <a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${url}&text=${title}">X</a>
     <a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${url}">LinkedIn</a>
-    <a href="mailto:?subject=${title}&body=${encoded}%0A%0A${url}">Email</a>
+    <a href="mailto:?subject=${title}&body=${encodedTextWithoutJobUrl}%0A%0A${url}">Email</a>
     <a target="_blank" rel="noopener" href="https://www.reddit.com/submit?url=${url}&title=${title}">Reddit</a>
     <a target="_blank" rel="noopener" href="https://pinterest.com/pin/create/button/?url=${url}&description=${title}">Pinterest</a>
     <button type="button" class="share-copy">Salin tautan</button>`;
@@ -244,7 +247,7 @@ ${WA_CHANNEL_URL}
 Grup diskusi Telegram :
 ${TG_CHANNEL_URL}`;
   waBtn.addEventListener("click", async () => {
-    const data = { title: `Lowongan Kerja ${shareCompany}`, text, url };
+    const data = { title: `Lowongan Kerja ${shareCompany}`, text };
     if (navigator.share) {
       try { await navigator.share(data); } catch (error) { if (error?.name !== "AbortError") showShareFallback(data); }
     } else { showShareFallback(data); }
