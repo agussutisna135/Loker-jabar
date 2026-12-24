@@ -33,6 +33,40 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/site.css?v=20261219b">
+  <!-- Hindari kilatan beranda saat tautan detail lowongan dibuka langsung. -->
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var hasJobRoute = !!(params.get("job") || params.get("lowongan")) ||
+        /^#\/lowongan\//.test(window.location.hash);
+      if (hasJobRoute) document.documentElement.classList.add("direct-job-route");
+    })();
+  </script>
+  <style>
+    html.direct-job-route #heroSection,
+    html.direct-job-route #jobsSection,
+    html.direct-job-route #homeEditorial {
+      display: none !important;
+    }
+    html.direct-job-route #detailSection {
+      display: block !important;
+      min-height: 180px;
+      padding: 28px 16px;
+    }
+    html.direct-job-route #detailSection:empty::before {
+      content: "Memuat detail lowongan...";
+      display: block;
+      max-width: 680px;
+      margin: 24px auto;
+      padding: 24px;
+      text-align: center;
+      color: #52627a;
+      background: #fff;
+      border: 1px solid #e5eaf1;
+      border-radius: 14px;
+      font: 600 15px/1.5 "Plus Jakarta Sans", sans-serif;
+    }
+  </style>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5085166699645045" crossorigin="anonymous"></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"LokerJabar.my.id","alternateName":"Info Loker Jabar","url":"https://lokerjabar.my.id/","inLanguage":"id-ID","description":"Portal informasi lowongan kerja independen dan panduan karier gratis untuk wilayah Sukabumi dan Jawa Barat."}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"LokerJabar","url":"https://lokerjabar.my.id/","logo":"https://lokerjabar.my.id/favicon-512.png","email":"lokerjabar1@gmail.com","areaServed":{"@type":"AdministrativeArea","name":"Jawa Barat, Indonesia"},"description":"Portal informasi lowongan kerja independen untuk Sukabumi dan wilayah Jawa Barat.","sameAs":["https://whatsapp.com/channel/0029VbEhLf8GU3BIgApP8D3d","https://t.me/lokersukabumijabar"]}</script>
@@ -745,6 +779,6 @@
   </div>
   <script src="/nav.js?v=20261217d" defer></script>
   <!-- STATIC_IDS_START --><script>window.__LOKERJABAR_STATIC_IDS__ = ["job-mxkhtwnm","job-mxops4eg","job-mwvv7g7u","job-mxhjl5ys","job-mxg2zv2v","job-mxd99dub","job-mx9q7i1p","job-mx6t6xch","job-mx3yx649","job-mwyyzol2","job-mx1t9dua","job-mwyje5vl","job-mwtl4psc","job-mwxko1e1","job-mwx9c1dj","job-mwuc7hry","job-mwuqlx4m","job-mwty1mvj","job-mwtfcr29"];</script><!-- STATIC_IDS_END -->
-  <script type="module" src="/home.js?v=20261222a"></script>
+  <script type="module" src="/home.js?v=20261224a"></script>
 </body>
 </html>

@@ -706,6 +706,7 @@ ${TG_CHANNEL_URL}`;
 }
 
 function showHome(pushHistory = true) {
+  document.documentElement.classList.remove("direct-job-route");
   if (pushHistory && (location.search || location.hash)) {
     history.pushState({}, "", "/");
   }
